@@ -28,6 +28,14 @@ RSS_MAX_AGE_DAYS = _env_int("RSS_MAX_AGE_DAYS", 7)
 AI_CONCURRENCY = _env_int("AI_CONCURRENCY", 1)
 AI_REQUEST_INTERVAL = float(os.getenv("AI_REQUEST_INTERVAL", "4.5") or "4.5")
 ANALYSIS_BATCH_SIZE = _env_int("ANALYSIS_BATCH_SIZE", 3)
+AI_REASONING_EFFORT = os.getenv("AI_REASONING_EFFORT", "").strip()
+
+# 备用模型（主模型额度耗尽或不可用时显式切换）
+FALLBACK_API_KEY = os.getenv("FALLBACK_API_KEY", "").strip()
+FALLBACK_BASE_URL = os.getenv("FALLBACK_BASE_URL", "").strip()
+FALLBACK_MODEL = os.getenv("FALLBACK_MODEL", "").strip()
+FALLBACK_REQUEST_INTERVAL = float(os.getenv("FALLBACK_REQUEST_INTERVAL", "13") or "13")
+FALLBACK_ANALYSIS_BATCH_SIZE = _env_int("FALLBACK_ANALYSIS_BATCH_SIZE", 3)
 
 # TTS
 AUDIO_SPEED = os.getenv("AUDIO_SPEED", "+10%")

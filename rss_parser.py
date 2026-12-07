@@ -56,6 +56,20 @@ _ZW_JOURNAL_RE = re.compile(
     r'<p[^>]*class=["\'][^"\']*\bzw-journal\b[^"\']*["\'][^>]*>(?:Journal:\s*)?(.*?)</p>',
     re.IGNORECASE | re.DOTALL,
 )
+_BLOCKED_HTML_MARKERS = (
+    "javascript is disabled",
+    "enable javascript",
+    "please turn javascript on",
+    "verify you are human",
+    "checking your browser",
+)
+
+
+def _is_blocked_html_text(text: str) -> bool:
+    if not text or len(text) >= 1200:
+        return False
+    lowered = text.lower()
+    return any(marker in lowered for marker in _BLOCKED_HTML_MARKERS)
 
 
 def _extract_field_value(pattern: str, summary: str) -> str:
@@ -282,9 +296,14 @@ async def _fetch_article_content(
         print(f"  [警告] 无法抓取文章: {e}")
     else:
         content = extract_article_text(resp.text)
-        if len(content) >= 200:
+        if _is_blocked_html_text(content):
+            print(
+                f"  [信息] 检测到页面反爬/JS限制页 ({len(content)} 字符)，"
+                f"跳过 HTML 并尝试开放接口兜底: {article.get('title', '')[:45]}"
+            )
+        elif len(content) >= 200:
             return content, "html"
-        if content:
+        elif content:
             html_fallback = content
             print(
                 f"  [信息] HTML 提取过短 ({len(content)} 字符)，尝试开放接口兜底: "

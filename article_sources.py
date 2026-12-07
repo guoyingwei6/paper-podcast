@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 MAX_CONTENT_CHARS = 16000
 EUROPE_PMC_SEARCH_URL = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
 BIORXIV_DETAILS_URL = "https://api.biorxiv.org/details/biorxiv"
+CROSSREF_WORKS_URL = "https://api.crossref.org/works"
 DOI_RE = re.compile(r"10\.\d{4,9}/[^\s\"'<>?#]+", re.IGNORECASE)
 
 SECTION_HEADINGS = {
@@ -50,6 +51,10 @@ async def fetch_open_article_content(client: httpx.AsyncClient, doi: str) -> tup
     content = await _fetch_biorxiv_content(client, doi)
     if content:
         return content, "bioRxiv API"
+
+    content = await _fetch_crossref_content(client, doi)
+    if content:
+        return content, "Crossref"
 
     return "", ""
 
@@ -104,6 +109,23 @@ async def _fetch_biorxiv_content(client: httpx.AsyncClient, doi: str) -> str:
         return ""
 
     return _format_abstract_text(_extract_biorxiv_abstract(data))
+
+
+async def _fetch_crossref_content(client: httpx.AsyncClient, doi: str) -> str:
+    encoded_doi = quote(doi, safe="/")
+    try:
+        resp = await client.get(f"{CROSSREF_WORKS_URL}/{encoded_doi}", timeout=15)
+        resp.raise_for_status()
+        data = resp.json()
+    except (httpx.HTTPError, ValueError) as e:
+        print(f"  [警告] Crossref 兜底失败: {e}")
+        return ""
+
+    raw_abstract = (data.get("message") or {}).get("abstract") or ""
+    if not raw_abstract:
+        return ""
+    plain_abstract = BeautifulSoup(raw_abstract, "lxml").get_text(" ", strip=True)
+    return _format_abstract_text(plain_abstract)
 
 
 def extract_europe_pmc_xml_text(xml: str, max_chars: int = MAX_CONTENT_CHARS) -> str:

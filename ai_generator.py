@@ -63,12 +63,57 @@ CHAT_RETRY_STATUS = {429, 500, 502, 503, 504}
 
 _CHAT_RATE_LOCK = threading.Lock()
 _last_chat_request_at: float | None = None
+_FALLBACK_LOCK = threading.Lock()
+_USE_FALLBACK = False
 
 
-def _wait_chat_interval() -> None:
-    """用线程锁保证两次大模型 API 请求之间至少间隔 config.AI_REQUEST_INTERVAL 秒。"""
+def _fallback_configured() -> bool:
+    return bool(
+        config.FALLBACK_API_KEY
+        and config.FALLBACK_BASE_URL
+        and config.FALLBACK_MODEL
+    )
+
+
+def _endpoint_config(use_fallback: bool) -> tuple[str, dict, str, bool, float]:
+    if not use_fallback:
+        return (
+            API_URL,
+            HEADERS,
+            ANTHROPIC_MODEL,
+            _ANTHROPIC_NATIVE,
+            float(config.AI_REQUEST_INTERVAL),
+        )
+
+    fb_base = config.FALLBACK_BASE_URL.rstrip("/")
+    fb_native = "api.anthropic.com" in fb_base
+    fb_url = fb_base + ("/v1/messages" if fb_native else "/chat/completions")
+    fb_headers = (
+        {
+            "x-api-key": config.FALLBACK_API_KEY,
+            "anthropic-version": "2023-06-01",
+            "Content-Type": "application/json",
+        }
+        if fb_native
+        else {
+            "Authorization": f"Bearer {config.FALLBACK_API_KEY}",
+            "Content-Type": "application/json",
+        }
+    )
+    return (
+        fb_url,
+        fb_headers,
+        config.FALLBACK_MODEL,
+        fb_native,
+        float(config.FALLBACK_REQUEST_INTERVAL),
+    )
+
+
+def _wait_chat_interval(min_interval: float | None = None) -> None:
+    """用线程锁保证两次大模型 API 请求之间至少间隔指定秒数。"""
     global _last_chat_request_at
-    interval = max(0.0, float(config.AI_REQUEST_INTERVAL))
+    raw = config.AI_REQUEST_INTERVAL if min_interval is None else min_interval
+    interval = max(0.0, float(raw))
     with _CHAT_RATE_LOCK:
         now = time.monotonic()
         if interval > 0 and _last_chat_request_at is not None:
@@ -78,23 +123,33 @@ def _wait_chat_interval() -> None:
         _last_chat_request_at = time.monotonic()
 
 
-def _chat_raw(prompt: str, max_tokens: int = MODEL_MAX_TOKENS) -> str:
-    """调用模型 API，仅过滤 think 标签；截断或空响应必须显式失败并按策略重试。"""
+def _call_endpoint(
+    api_url: str,
+    headers: dict,
+    model: str,
+    is_native: bool,
+    interval: float,
+    prompt: str,
+    max_tokens: int = MODEL_MAX_TOKENS,
+) -> str:
+    """调用单个模型端点并过滤 think 标签；截断或空响应必须显式失败并按策略重试。"""
     payload = {
-        "model": ANTHROPIC_MODEL,
+        "model": model,
         "max_tokens": max_tokens,
         "messages": [{"role": "user", "content": prompt}],
     }
+    if not is_native and config.AI_REASONING_EFFORT:
+        payload["reasoning_effort"] = config.AI_REASONING_EFFORT
 
     last_error: Exception | None = None
     for attempt in range(1, CHAT_MAX_ATTEMPTS + 1):
         try:
-            _wait_chat_interval()
-            resp = httpx.post(API_URL, json=payload, headers=HEADERS, timeout=120)
+            _wait_chat_interval(interval)
+            resp = httpx.post(api_url, json=payload, headers=headers, timeout=120)
             resp.raise_for_status()
             data = resp.json()
 
-            if _ANTHROPIC_NATIVE:
+            if is_native:
                 raw_text = "".join(
                     block.get("text", "")
                     for block in data.get("content", [])
@@ -148,6 +203,30 @@ def _chat_raw(prompt: str, max_tokens: int = MODEL_MAX_TOKENS) -> str:
 
     assert last_error is not None
     raise last_error
+
+
+def _chat_raw(prompt: str, max_tokens: int = MODEL_MAX_TOKENS) -> str:
+    """调用模型 API；主模型不可用或耗尽额度时自动切换至备用模型。"""
+    global _USE_FALLBACK
+    with _FALLBACK_LOCK:
+        use_fallback = _USE_FALLBACK
+
+    if not use_fallback:
+        try:
+            return _call_endpoint(*_endpoint_config(False), prompt, max_tokens)
+        except (httpx.HTTPError, ValueError, ModelOutputTruncatedError) as e:
+            if not _fallback_configured():
+                raise
+            with _FALLBACK_LOCK:
+                if not _USE_FALLBACK:
+                    print(
+                        f"  [切换备用模型] 主模型 ({ANTHROPIC_MODEL}) 调用失败，"
+                        f"自动切换至备用模型 ({config.FALLBACK_MODEL}): {e}"
+                    )
+                    _USE_FALLBACK = True
+            return _call_endpoint(*_endpoint_config(True), prompt, max_tokens)
+
+    return _call_endpoint(*_endpoint_config(True), prompt, max_tokens)
 
 
 def _chat(prompt: str, max_tokens: int = MODEL_MAX_TOKENS) -> str:
@@ -665,10 +744,6 @@ def process_articles(articles: list[dict]) -> str:
             valid_entries.append((index, article))
 
     batch_size = max(1, int(config.ANALYSIS_BATCH_SIZE))
-    batches = [
-        valid_entries[start:start + batch_size]
-        for start in range(0, len(valid_entries), batch_size)
-    ]
 
     def _run_batch(batch_entries: list[tuple[int, dict]]) -> list[tuple[int, PaperAnalysis | None]]:
         if len(batch_entries) == 1:
@@ -680,12 +755,31 @@ def process_articles(articles: list[dict]) -> str:
         batch_results = analyze_article_batch([article for _, article in batch_entries])
         return [(idx, analysis) for (idx, _), analysis in zip(batch_entries, batch_results)]
 
-    if batches:
-        max_workers = max(1, min(int(config.AI_CONCURRENCY), len(batches)))
-        with ThreadPoolExecutor(max_workers=max_workers) as executor:
-            for batch_pairs in executor.map(_run_batch, batches):
-                for index, analysis in batch_pairs:
+    if valid_entries:
+        max_workers = max(1, min(int(config.AI_CONCURRENCY), len(valid_entries)))
+        if max_workers == 1:
+            pos = 0
+            while pos < len(valid_entries):
+                with _FALLBACK_LOCK:
+                    use_fallback = _USE_FALLBACK
+                step = (
+                    max(1, int(config.FALLBACK_ANALYSIS_BATCH_SIZE))
+                    if use_fallback
+                    else batch_size
+                )
+                batch_entries = valid_entries[pos:pos + step]
+                for index, analysis in _run_batch(batch_entries):
                     analyses[index] = analysis
+                pos += len(batch_entries)
+        else:
+            batches = [
+                valid_entries[start:start + batch_size]
+                for start in range(0, len(valid_entries), batch_size)
+            ]
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                for batch_pairs in executor.map(_run_batch, batches):
+                    for index, analysis in batch_pairs:
+                        analyses[index] = analysis
 
     summaries = []
     kept_articles = []
