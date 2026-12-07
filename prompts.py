@@ -31,6 +31,22 @@ JSON 字段：
 
 SUMMARIZE_ARTICLE_PROMPT = ANALYZE_ARTICLE_PROMPT
 
+SELECT_TOP_ARTICLES_PROMPT = """你是一位动物基因组学与生物信息学领域的资深科研编辑。请从下方过去一周的 {total} 篇候选论文中，精准选出最有价值的 {limit} 篇，供本周科研播客讨论。
+
+筛选标准：
+1. 优先保留：动物/畜禽基因组学与遗传育种、数量遗传学、泛基因组与结构变异、群体遗传与进化、古 DNA、景观基因组学、GWAS/eQTL/多组学/单细胞、基因型填充与定相、生信工具/数据库，以及所有农艺作物/植物遗传育种论文。
+2. 优先剔除：Correction/Erratum/Corrigendum 勘误通知，以及明显偏离生命科学/基因组学的临床护理、纯工程或社科管理类论文。
+3. 均衡性：在保证科研价值与领域相关性的前提下，尽量兼顾全周多天发表文章的均衡覆盖。
+
+候选论文列表（共 {total} 篇，编号 1..{total}）：
+{candidates_text}
+
+输出要求：
+- 严格只输出一个纯 JSON 对象：{{"selected": [1, ...]}}
+- "selected" 数组必须恰好包含 {limit} 个不重复的 1-based 整数编号（范围 1..{total}），按你建议的讨论顺序或优先级排列
+- 不要输出 Markdown 代码块、解释文字或思考过程
+"""
+
 ANALYZE_ARTICLE_BATCH_PROMPT = """你是一位专业的科研文献阅读助手。请逐篇将下方提供的 {count} 篇论文解读成结构化 JSON，供后续播客脚本使用。
 
 要求：

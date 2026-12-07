@@ -12,8 +12,12 @@ from config import (
     RSS_MAX_AGE_DAYS,
     RSS_URL,
 )
-from rss_parser import get_articles, load_covered_articles
-from ai_generator import process_articles, generate_episode_highlights
+from rss_parser import fetch_articles_content, load_covered_articles, parse_feed
+from ai_generator import (
+    generate_episode_highlights,
+    process_articles,
+    select_top_articles,
+)
 from tts_engine import run_tts
 from audio_merger import merge_audio, cleanup_temp
 import feed_generator
@@ -114,22 +118,32 @@ def main():
     script_path = os.path.join(args.output, f"script-{today}.txt")
     temp_dir = os.path.join(args.output, "temp_audio")
 
-    # Step 1: 获取文章
+    # Step 1: 获取文章（全周未播初筛后再抓正文）
     print(f"\n📡 获取 RSS 文章 ({args.rss})")
     exclude_guid = f"podcast-{today}" if args.overwrite_today else None
     seen_dois, seen_titles = load_covered_articles(
         feed_generator.FEED_PATH, exclude_guid=exclude_guid
     )
-    articles = get_articles(
+    candidates = parse_feed(
         args.rss,
-        args.count,
+        0,
         max_age_days=RSS_MAX_AGE_DAYS,
         seen_dois=seen_dois,
         seen_titles=seen_titles,
     )
-    if not articles:
+    print(f"从 RSS 筛选出 {len(candidates)} 篇过去 {RSS_MAX_AGE_DAYS} 天未播候选文章")
+    if not candidates:
         print("没有新的未播文章，跳过本期播客生成")
         sys.exit(0)
+
+    if args.count > 0 and len(candidates) > args.count:
+        print(f"\n🎯 AI 初筛 Top {args.count} 篇文章（共 {len(candidates)} 篇候选）")
+        articles = select_top_articles(candidates, args.count)
+    else:
+        articles = candidates
+
+    print(f"\n📄 抓取入选文章正文 ({len(articles)} 篇)")
+    fetch_articles_content(articles)
 
     # Step 2: AI 生成播客脚本
     print("\n🤖 AI 生成播客脚本")

@@ -399,6 +399,13 @@ async def _fetch_all_content(articles: list[dict]) -> None:
         await asyncio.gather(*(worker(i, a) for i, a in enumerate(articles)))
 
 
+def fetch_articles_content(articles: list[dict]) -> list[dict]:
+    """并发抓取文章正文并回填 content 字段。"""
+    if articles:
+        asyncio.run(_fetch_all_content(articles))
+    return articles
+
+
 def get_articles(
     rss_url: str,
     count: int,
@@ -415,8 +422,4 @@ def get_articles(
         seen_titles=seen_titles,
     )
     print(f"从 RSS 获取到 {len(articles)} 篇文章")
-
-    if articles:
-        asyncio.run(_fetch_all_content(articles))
-
-    return articles
+    return fetch_articles_content(articles)

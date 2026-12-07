@@ -12,6 +12,7 @@ from prompts import (
     ANALYZE_ARTICLE_BATCH_PROMPT,
     ANALYZE_ARTICLE_PROMPT,
     GENERATE_PODCAST_BATCH_PROMPT,
+    SELECT_TOP_ARTICLES_PROMPT,
 )
 
 # api.anthropic.com 只接受 Messages API；其他地址按 OpenAI 兼容网关处理。
@@ -244,6 +245,57 @@ def _chat(prompt: str, max_tokens: int = MODEL_MAX_TOKENS) -> str:
     if start_idx > 0:
         text = "\n".join(lines[start_idx:])
     return text
+
+
+def select_top_articles(articles: list[dict], limit: int) -> list[dict]:
+    """使用 1 次大模型调用从全部候选论文中初筛出 Top limit 篇。"""
+    if limit <= 0 or len(articles) <= limit:
+        return list(articles)
+
+    lines = []
+    for idx, article in enumerate(articles, 1):
+        published = (article.get("published") or "").strip() or "未知日期"
+        journal = (article.get("journal") or "").strip() or "未知期刊"
+        title = (article.get("title") or "").strip()
+        title_zh = (article.get("title_zh") or "").strip()
+        summary = (article.get("summary") or "").strip()[:280]
+        title_part = f"{title_zh} | {title}" if title_zh else title
+        entry_lines = [f"[{idx}] {published} | {journal} | {title_part}"]
+        if summary:
+            entry_lines.append(f"摘要: {summary}")
+        lines.append("\n".join(entry_lines))
+
+    prompt = SELECT_TOP_ARTICLES_PROMPT.format(
+        total=len(articles),
+        limit=limit,
+        candidates_text="\n\n".join(lines),
+    )
+
+    payload = _load_json_object(_chat_raw(prompt))
+    raw_selected = payload.get("selected")
+    if not isinstance(raw_selected, list):
+        raise ValueError("article selection response missing 'selected' list")
+
+    selected_indices: list[int] = []
+    seen: set[int] = set()
+    for raw_idx in raw_selected:
+        if isinstance(raw_idx, (bool, float)):
+            continue
+        try:
+            idx = int(raw_idx)
+        except (TypeError, ValueError):
+            continue
+        if 1 <= idx <= len(articles) and idx not in seen:
+            seen.add(idx)
+            selected_indices.append(idx)
+
+    selected_indices = selected_indices[:limit]
+    if not selected_indices:
+        raise ValueError("article selection response contains no valid indices")
+
+    selected = [articles[idx - 1] for idx in selected_indices]
+    print(f"  初筛完成: 从 {len(articles)} 篇候选中选出 {len(selected)} 篇")
+    return selected
 
 
 def analyze_article(article: dict) -> PaperAnalysis:
