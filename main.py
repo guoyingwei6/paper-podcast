@@ -20,16 +20,18 @@ import feed_generator
 from feed_generator import update_feed
 
 
-def publish(today, output_path, articles, highlights=""):
-    """Upload MP3 to GitHub Releases, update feed.xml, commit and push."""
+def publish(today, output_path, articles, highlights="", script_path=None, overwrite=False):
+    """Upload MP3 (and optional script) to GitHub Releases, update feed.xml, commit and push."""
     tag = f"v{today}"
     title = f"科研播客 {today}"
-    filename = os.path.basename(output_path)
+    assets = [output_path]
+    if script_path and os.path.exists(script_path):
+        assets.append(script_path)
 
     # Upload to GitHub Releases
     print(f"\n📦 上传音频到 GitHub Releases ({tag})")
     result = subprocess.run(
-        ["gh", "release", "create", tag, output_path,
+        ["gh", "release", "create", tag, *assets,
          "--title", title, "--notes", f"科研播客 {today} 期"],
         capture_output=True, text=True,
     )
@@ -37,7 +39,7 @@ def publish(today, output_path, articles, highlights=""):
         if "already exists" in result.stderr:
             print(f"Release {tag} 已存在，上传并覆盖音频资产")
             upload_result = subprocess.run(
-                ["gh", "release", "upload", tag, output_path, "--clobber"],
+                ["gh", "release", "upload", tag, *assets, "--clobber"],
                 capture_output=True, text=True,
             )
             if upload_result.returncode != 0:
@@ -51,7 +53,10 @@ def publish(today, output_path, articles, highlights=""):
 
     # Update RSS feed
     print("\n📝 更新 RSS feed")
-    update_feed(today, output_path, articles, highlights)
+    if overwrite:
+        update_feed(today, output_path, articles, highlights, overwrite=True)
+    else:
+        update_feed(today, output_path, articles, highlights)
 
     # Commit and push feed.xml
     print("\n📤 提交并推送 feed.xml")
@@ -90,6 +95,11 @@ def main():
     parser.add_argument("--count", type=int, default=ARTICLE_COUNT, help="处理文章数量（0=全部）")
     parser.add_argument("--output", type=str, default=OUTPUT_DIR, help="输出目录")
     parser.add_argument("--publish", action="store_true", help="上传到 GitHub Releases 并更新 RSS feed")
+    parser.add_argument(
+        "--overwrite-today",
+        action="store_true",
+        help="覆盖重建当天已发布的播客与脚本",
+    )
     args = parser.parse_args()
 
     if not ANTHROPIC_API_KEY:
@@ -106,7 +116,10 @@ def main():
 
     # Step 1: 获取文章
     print(f"\n📡 获取 RSS 文章 ({args.rss})")
-    seen_dois, seen_titles = load_covered_articles(feed_generator.FEED_PATH)
+    exclude_guid = f"podcast-{today}" if args.overwrite_today else None
+    seen_dois, seen_titles = load_covered_articles(
+        feed_generator.FEED_PATH, exclude_guid=exclude_guid
+    )
     articles = get_articles(
         args.rss,
         args.count,
@@ -148,7 +161,14 @@ def main():
 
     # Step 6: 发布（可选）
     if args.publish:
-        if not publish(today, output_path, articles, highlights):
+        if not publish(
+            today,
+            output_path,
+            articles,
+            highlights,
+            script_path=script_path,
+            overwrite=args.overwrite_today,
+        ):
             sys.exit(1)
 
 

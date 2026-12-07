@@ -5,6 +5,11 @@ on:
     # 每周一北京时间 7:00（UTC 周日 23:00）
     - cron: '0 23 * * 0'
   workflow_dispatch: # 支持手动触发
+    inputs:
+      overwrite_today:
+        description: '覆盖重建当天已发布的播客与脚本'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,8 +45,23 @@ jobs:
           ARTICLE_COUNT: '20'
           RSS_MAX_AGE_DAYS: '7'
           AI_CONCURRENCY: '1'
-          AI_REQUEST_INTERVAL: '4.5'
+          AI_REQUEST_INTERVAL: '13'
           ANALYSIS_BATCH_SIZE: '3'
           AUDIO_SPEED: '+10%'
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python main.py --publish
+          OVERWRITE_TODAY: ${{ inputs.overwrite_today }}
+        run: |
+          EXTRA_ARGS=""
+          if [ "${OVERWRITE_TODAY}" = "true" ]; then
+            EXTRA_ARGS="--overwrite-today"
+          fi
+          python main.py --publish ${EXTRA_ARGS}
+
+      - name: Upload podcast script artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: podcast-script
+          path: output/script-*.txt
+          if-no-files-found: ignore
+          retention-days: 30

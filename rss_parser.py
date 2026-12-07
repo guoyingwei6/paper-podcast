@@ -177,7 +177,9 @@ def _normalize_title(title: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(title or "")).strip().lower()
 
 
-def load_covered_articles(feed_path: str) -> tuple[set[str], set[str]]:
+def load_covered_articles(
+    feed_path: str, exclude_guid: str | None = None
+) -> tuple[set[str], set[str]]:
     """从本仓 feed.xml 提取已播文章的 DOI（小写）和英文标题（小写归一化）。"""
     if not feed_path or not os.path.exists(feed_path):
         return set(), set()
@@ -187,6 +189,9 @@ def load_covered_articles(feed_path: str) -> tuple[set[str], set[str]]:
     seen_titles: set[str] = set()
 
     for item in tree.getroot().findall("./channel/item"):
+        guid = (item.findtext("guid") or "").strip()
+        if exclude_guid and guid == exclude_guid:
+            continue
         desc = item.findtext("description") or ""
         for match in DOI_RE.findall(desc):
             seen_dois.add(match.rstrip(").,;]").lower())
@@ -265,8 +270,11 @@ def parse_feed(
     return articles
 
 
-async def _fetch_article_content(client: httpx.AsyncClient, article: dict) -> str:
+async def _fetch_article_content(
+    client: httpx.AsyncClient, article: dict
+) -> tuple[str, str]:
     url = article["link"]
+    html_fallback = ""
     try:
         resp = await client.get(url, follow_redirects=True, timeout=30)
         resp.raise_for_status()
@@ -274,19 +282,26 @@ async def _fetch_article_content(client: httpx.AsyncClient, article: dict) -> st
         print(f"  [警告] 无法抓取文章: {e}")
     else:
         content = extract_article_text(resp.text)
+        if len(content) >= 200:
+            return content, "html"
         if content:
-            return content
+            html_fallback = content
+            print(
+                f"  [信息] HTML 提取过短 ({len(content)} 字符)，尝试开放接口兜底: "
+                f"{article.get('title', '')[:45]}"
+            )
 
     doi = article.get("doi") or extract_doi(article.get("link", ""), article.get("summary", ""))
-    if not doi:
-        return ""
+    if doi:
+        content, source = await fetch_open_article_content(client, doi)
+        if content:
+            print(f"  [信息] {source} 兜底成功: {doi}")
+            return content, source
 
-    content, source = await fetch_open_article_content(client, doi)
-    if content:
-        print(f"  [信息] {source} 兜底成功: {doi}")
-        return content
+    if html_fallback:
+        return html_fallback, "html_short"
 
-    return ""
+    return "", ""
 
 
 def extract_article_text(html_text: str, max_chars: int = MAX_CONTENT_CHARS) -> str:
@@ -336,11 +351,31 @@ async def _fetch_all_content(articles: list[dict]) -> None:
         async def worker(index: int, article: dict) -> None:
             async with semaphore:
                 print(f"  [{index + 1}/{total}] 抓取: {article['title']}")
-                content = await _fetch_article_content(client, article)
-            if content:
+                content, source = await _fetch_article_content(client, article)
+            rss_summary = _extract_summary_text(article.get("summary") or "")
+            if content and len(content) < len(rss_summary) and not any(
+                h in content for h in ("## Results", "## Methods")
+            ):
+                article["content"] = rss_summary
+                final_source = f"rss_summary(>{source or 'html'})"
+            elif content:
                 article["content"] = content
-            elif article.get("summary"):
-                article["content"] = _extract_summary_text(article["summary"])
+                final_source = source or "fetched"
+            elif rss_summary:
+                article["content"] = rss_summary
+                final_source = "rss_summary"
+            else:
+                article["content"] = ""
+                final_source = "empty"
+
+            final_len = len(article["content"])
+            print(
+                f"  [内容 {index + 1}/{total}] source={final_source} "
+                f"len={final_len} (rss={len(rss_summary)}) | {article['title'][:45]}"
+            )
+            if 0 < final_len < 400:
+                preview = article["content"][:120].replace("\n", " ")
+                print(f"    [预览] {preview}")
 
         await asyncio.gather(*(worker(i, a) for i, a in enumerate(articles)))
 

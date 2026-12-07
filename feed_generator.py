@@ -125,7 +125,7 @@ def _add_item(channel, episode_date, mp3_path, articles, highlights=""):
     ET.SubElement(item, f"{{{ITUNES_NS}}}explicit").text = "false"
 
 
-def update_feed(episode_date, mp3_path, articles, highlights=""):
+def update_feed(episode_date, mp3_path, articles, highlights="", overwrite=False):
     """Update or create the RSS feed with a new episode.
 
     Args:
@@ -133,6 +133,7 @@ def update_feed(episode_date, mp3_path, articles, highlights=""):
         mp3_path: Path to the MP3 file.
         articles: List of article dicts with 'title' key.
         highlights: Optional episode highlights text to prepend to description.
+        overwrite: When True, replace an existing episode item with the same date.
     """
     ET.register_namespace("itunes", ITUNES_NS)
     ET.register_namespace("content", "http://purl.org/rss/1.0/modules/content/")
@@ -143,9 +144,13 @@ def update_feed(episode_date, mp3_path, articles, highlights=""):
         channel = rss.find("channel")
         # Check if episode already exists
         guid_text = f"podcast-{episode_date}"
-        for item in channel.findall("item"):
+        for item in list(channel.findall("item")):
             guid = item.find("guid")
             if guid is not None and guid.text == guid_text:
+                if overwrite:
+                    print(f"Episode {episode_date} already exists in feed, overwriting")
+                    channel.remove(item)
+                    break
                 print(f"Episode {episode_date} already exists in feed, skipping")
                 return
     else:
