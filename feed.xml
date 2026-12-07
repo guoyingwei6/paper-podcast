@@ -2853,7 +2853,7 @@ https://doi.org/10.1126/science.aeb9095</description>
     </item>
     <item>
       <title>科研播客 - 2026-12-07</title>
-      <description>本期节目深入解析多物种遗传演化机制，重点讨论苏博美利奴羊IFNAR2基因对羊毛性状的调控、土耳其绵羊MSTN基因变异，以及利用基因组预测克服二倍体马铃薯的近交衰退。节目同时聚焦人类结构变异位点的自然选择信号、“百万退伍军人计划”中男性Y染色体缺失的遗传基础，并探讨瓦灰鸽肌肉脂质组差异及甘蔗病害检测模型。此外，我们还将关注Breedbase 2.0育种管理系统与单细胞批次校正等工具更新，客观呈现从微观基因调控到宏观群体演化的科研进展。
+      <description>本期节目聚焦动植物基因组学与生物信息学的多个具体研究：绵羊方面包括土耳其品种MSTN基因变异的功能模拟、IFNAR2对苏波美利奴羊羊毛性状的调控，以及黄淮羊（杜泊×小尾寒羊杂交培育）的选择性清除分析；牛方面涵盖跨祖先谱系的等位基因特异性表达图谱与澳大利亚肉牛近交系数估算方法比较。此外还讨论了马铃薯近交耐受性基因组预测、瓦灰鸽胸腿肌脂质组学差异、申鸿雉鸡GWAS、Breedbase 2.0育种管理软件、单细胞批次校正新方法iDLC，以及人群组装结构变异、百万退伍军人计划中mLOY基因座、甘青地区与冰川期西南欧的古人类基因组研究。
 
 本期讨论文章：
 
@@ -2956,10 +2956,10 @@ evolutionary biology, 2026-12-06
 Technical artifacts cause false signatures of genomic erosion in a biodiversity hotspot
 技术伪影导致生物多样性热点区域出现基因组退化的假象
 https://doi.org/10.64898/2026.12.02.770552</description>
-      <enclosure url="https://github.com/guoyingwei6/paper-podcast/releases/download/v2026-12-07/podcast-2026-12-07.mp3" length="14320100" type="audio/mpeg" />
+      <enclosure url="https://github.com/guoyingwei6/paper-podcast/releases/download/v2026-12-07/podcast-2026-12-07.mp3" length="23254796" type="audio/mpeg" />
       <guid isPermaLink="false">podcast-2026-12-07</guid>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0800</pubDate>
-      <itunes:duration>38:09</itunes:duration>
+      <itunes:duration>1:01:45</itunes:duration>
       <itunes:author>Paper Podcast</itunes:author>
       <itunes:explicit>false</itunes:explicit>
     </item>
