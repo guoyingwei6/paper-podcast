@@ -535,7 +535,7 @@
     }
 
     .paper-item {
-      padding: 0.75rem 0;
+      padding: 0.85rem 0;
       border-top: 1px solid var(--border);
     }
 
@@ -544,16 +544,10 @@
       padding-top: 0.25rem;
     }
 
-    .paper-meta {
-      font-size: var(--text-sm);
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-      margin-bottom: 0.2rem;
-    }
-
     .paper-primary {
       font-size: var(--text-body);
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: var(--text);
       line-height: 1.5;
       max-width: 65ch;
@@ -561,15 +555,23 @@
 
     .paper-secondary {
       font-size: var(--text-sm);
-      color: var(--muted);
+      color: var(--text);
+      opacity: 0.85;
       line-height: 1.5;
-      margin-top: 0.15rem;
+      margin-top: 0.2rem;
       max-width: 65ch;
+    }
+
+    .paper-meta {
+      font-size: var(--text-sm);
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 0.25rem;
     }
 
     .paper-doi {
       display: inline-block;
-      margin-top: 0.25rem;
+      margin-top: 0.2rem;
       font-size: var(--text-sm);
       color: var(--accent);
       text-decoration: none;
@@ -1107,7 +1109,7 @@
             blocks[0].split('\n').forEach((line) => {
               const title = line.trim().replace(/^-+\s*/, '');
               if (title) {
-                articles.push({ meta: '', primaryTitle: title, secondaryTitle: '', doiUrl: '' });
+                articles.push({ meta: '', journal: '', primaryTitle: title, secondaryTitle: '', doiUrl: '' });
               }
             });
           } else {
@@ -1124,6 +1126,7 @@
               if (lines.length >= 2 && /,\s*\d{4}-\d{2}-\d{2}$/.test(lines[0])) {
                 meta = lines.shift();
               }
+              const journal = meta.replace(/,\s*\d{4}-\d{2}-\d{2}$/, '').trim();
 
               let primaryTitle = '';
               let secondaryTitle = '';
@@ -1142,7 +1145,7 @@
               }
 
               if (primaryTitle || doiUrl) {
-                articles.push({ meta, primaryTitle, secondaryTitle, doiUrl });
+                articles.push({ meta, journal, primaryTitle, secondaryTitle, doiUrl });
               }
             });
           }
@@ -1167,16 +1170,9 @@
           const li = document.createElement('li');
           li.className = 'paper-item';
 
-          if (art.meta) {
-            const metaEl = document.createElement('div');
-            metaEl.className = 'paper-meta';
-            metaEl.textContent = (idx + 1) + '. ' + art.meta.replace(/,\s*/, ' · ');
-            li.appendChild(metaEl);
-          }
-
           const titleEl = document.createElement('div');
           titleEl.className = 'paper-primary';
-          titleEl.textContent = art.meta ? art.primaryTitle : (idx + 1) + '. ' + art.primaryTitle;
+          titleEl.textContent = (idx + 1) + '. ' + art.primaryTitle;
           li.appendChild(titleEl);
 
           if (art.secondaryTitle) {
@@ -1184,6 +1180,13 @@
             secEl.className = 'paper-secondary';
             secEl.textContent = art.secondaryTitle;
             li.appendChild(secEl);
+          }
+
+          if (art.journal) {
+            const metaEl = document.createElement('div');
+            metaEl.className = 'paper-meta';
+            metaEl.textContent = art.journal;
+            li.appendChild(metaEl);
           }
 
           if (art.doiUrl) {
