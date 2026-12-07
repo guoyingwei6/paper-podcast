@@ -8,6 +8,7 @@ MAX_CONTENT_CHARS = 16000
 EUROPE_PMC_SEARCH_URL = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
 BIORXIV_DETAILS_URL = "https://api.biorxiv.org/details/biorxiv"
 CROSSREF_WORKS_URL = "https://api.crossref.org/works"
+CROSSREF_HEADERS = {"User-Agent": "PaperPodcast/1.0 (mailto:guoyingwei6@outlook.com)"}
 DOI_RE = re.compile(r"10\.\d{4,9}/[^\s\"'<>?#]+", re.IGNORECASE)
 
 SECTION_HEADINGS = {
@@ -111,10 +112,52 @@ async def _fetch_biorxiv_content(client: httpx.AsyncClient, doi: str) -> str:
     return _format_abstract_text(_extract_biorxiv_abstract(data))
 
 
+def extract_crossref_pub_date(message: dict) -> str:
+    """从 Crossref 元数据按发表/上网优先顺序提取真实发表日期，缺失则返回空字符串。"""
+    for key in ("published-online", "posted", "published", "published-print"):
+        field = message.get(key)
+        if not isinstance(field, dict):
+            continue
+        date_parts = field.get("date-parts")
+        if not isinstance(date_parts, list) or not date_parts or not isinstance(date_parts[0], list):
+            continue
+        try:
+            nums = [int(p) for p in date_parts[0]]
+        except (TypeError, ValueError):
+            continue
+        if len(nums) >= 3 and nums[0] > 0 and 1 <= nums[1] <= 12 and 1 <= nums[2] <= 31:
+            return f"{nums[0]:04d}-{nums[1]:02d}-{nums[2]:02d}"
+        if len(nums) >= 2 and nums[0] > 0 and 1 <= nums[1] <= 12:
+            return f"{nums[0]:04d}-{nums[1]:02d}"
+    return ""
+
+
+async def fetch_crossref_pub_date(client: httpx.AsyncClient, doi: str) -> str:
+    """查询 Crossref Works API 获取真实发表日期，失败或缺失返回空字符串。"""
+    if not doi:
+        return ""
+    encoded_doi = quote(doi, safe="/")
+    try:
+        resp = await client.get(
+            f"{CROSSREF_WORKS_URL}/{encoded_doi}",
+            headers=CROSSREF_HEADERS,
+            timeout=15,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+    except (httpx.HTTPError, ValueError):
+        return ""
+    return extract_crossref_pub_date(data.get("message") or {})
+
+
 async def _fetch_crossref_content(client: httpx.AsyncClient, doi: str) -> str:
     encoded_doi = quote(doi, safe="/")
     try:
-        resp = await client.get(f"{CROSSREF_WORKS_URL}/{encoded_doi}", timeout=15)
+        resp = await client.get(
+            f"{CROSSREF_WORKS_URL}/{encoded_doi}",
+            headers=CROSSREF_HEADERS,
+            timeout=15,
+        )
         resp.raise_for_status()
         data = resp.json()
     except (httpx.HTTPError, ValueError) as e:

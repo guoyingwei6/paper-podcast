@@ -17,6 +17,7 @@ from article_sources import (
     STOP_HEADINGS,
     clean_lines,
     extract_doi,
+    fetch_crossref_pub_date,
     fetch_open_article_content,
     normalize_heading,
 )
@@ -51,7 +52,7 @@ JOURNAL_MAP = {
 
 
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
-_META_LINE_RE = re.compile(r"(?:^|,\s*)\d{4}-\d{2}-\d{2}$")
+_META_LINE_RE = re.compile(r"(?:^|,\s*)\d{4}-\d{2}(?:-\d{2})?$")
 _ZW_JOURNAL_RE = re.compile(
     r'<p[^>]*class=["\'][^"\']*\bzw-journal\b[^"\']*["\'][^>]*>(?:Journal:\s*)?(.*?)</p>',
     re.IGNORECASE | re.DOTALL,
@@ -272,7 +273,8 @@ def parse_feed(
             "title": title,
             "title_zh": title_zh,
             "link": link,
-            "published": _format_date(entry),
+            "published": "",
+            "rss_published": _format_date(entry),
             "journal": _extract_journal(entry),
             "summary": _extract_summary_text(raw_summary),
             "doi": doi,
@@ -368,9 +370,14 @@ async def _fetch_all_content(articles: list[dict]) -> None:
 
     async with httpx.AsyncClient(headers=BROWSER_HEADERS) as client:
         async def worker(index: int, article: dict) -> None:
+            doi = article.get("doi") or extract_doi(article.get("link", ""), article.get("summary", ""))
             async with semaphore:
                 print(f"  [{index + 1}/{total}] 抓取: {article['title']}")
                 content, source = await _fetch_article_content(client, article)
+                if doi and not (article.get("published") or "").strip():
+                    pub_date = await fetch_crossref_pub_date(client, doi)
+                    if pub_date:
+                        article["published"] = pub_date
             rss_summary = _extract_summary_text(article.get("summary") or "")
             if content and len(content) < len(rss_summary) and not any(
                 h in content for h in ("## Results", "## Methods")
@@ -390,7 +397,7 @@ async def _fetch_all_content(articles: list[dict]) -> None:
             final_len = len(article["content"])
             print(
                 f"  [内容 {index + 1}/{total}] source={final_source} "
-                f"len={final_len} (rss={len(rss_summary)}) | {article['title'][:45]}"
+                f"len={final_len} (rss={len(rss_summary)}) pub={article.get('published') or '-'} | {article['title'][:45]}"
             )
             if 0 < final_len < 400:
                 preview = article["content"][:120].replace("\n", " ")

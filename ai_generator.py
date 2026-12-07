@@ -254,7 +254,7 @@ def select_top_articles(articles: list[dict], limit: int) -> list[dict]:
 
     lines = []
     for idx, article in enumerate(articles, 1):
-        published = (article.get("published") or "").strip() or "未知日期"
+        published = (article.get("published") or article.get("rss_published") or "").strip() or "未知日期"
         journal = (article.get("journal") or "").strip() or "未知期刊"
         title = (article.get("title") or "").strip()
         title_zh = (article.get("title_zh") or "").strip()
