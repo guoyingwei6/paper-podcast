@@ -5,11 +5,17 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 
-from config import PODCAST_TITLE, PODCAST_DESCRIPTION, PODCAST_AUTHOR, GITHUB_REPO
+from config import (
+    PODCAST_TITLE,
+    PODCAST_DESCRIPTION,
+    PODCAST_AUTHOR,
+    PODCAST_EMAIL,
+    GITHUB_REPO,
+)
 
 ITUNES_NS = "http://www.itunes.com/dtds/podcast-1.0.dtd"
 FEED_PATH = os.path.join(os.path.dirname(__file__), "feed.xml")
-SITE_URL = "https://guoyingwei6.github.io/paper-podcast"
+SITE_URL = "https://podcast.guoyingwei.top"
 
 
 def _release_url(filename):
@@ -77,6 +83,31 @@ def _get_episode_description(articles, highlights=""):
     return "科研论文解读播客"
 
 
+def _ensure_channel_metadata(channel):
+    """Ensure channel link, cover image, and iTunes owner metadata stay up to date."""
+    link_el = channel.find("link")
+    if link_el is None:
+        link_el = ET.SubElement(channel, "link")
+    link_el.text = SITE_URL
+
+    image_el = channel.find(f"{{{ITUNES_NS}}}image")
+    if image_el is None:
+        image_el = ET.SubElement(channel, f"{{{ITUNES_NS}}}image")
+    image_el.set("href", f"{SITE_URL}/cover.jpg")
+
+    owner_el = channel.find(f"{{{ITUNES_NS}}}owner")
+    if owner_el is None:
+        owner_el = ET.SubElement(channel, f"{{{ITUNES_NS}}}owner")
+    name_el = owner_el.find(f"{{{ITUNES_NS}}}name")
+    if name_el is None:
+        name_el = ET.SubElement(owner_el, f"{{{ITUNES_NS}}}name")
+    name_el.text = PODCAST_AUTHOR
+    email_el = owner_el.find(f"{{{ITUNES_NS}}}email")
+    if email_el is None:
+        email_el = ET.SubElement(owner_el, f"{{{ITUNES_NS}}}email")
+    email_el.text = PODCAST_EMAIL
+
+
 def _create_channel():
     """Create a new RSS channel element."""
     rss = ET.Element("rss", {"version": "2.0"})
@@ -87,6 +118,9 @@ def _create_channel():
     ET.SubElement(channel, "link").text = SITE_URL
 
     ET.SubElement(channel, f"{{{ITUNES_NS}}}author").text = PODCAST_AUTHOR
+    owner = ET.SubElement(channel, f"{{{ITUNES_NS}}}owner")
+    ET.SubElement(owner, f"{{{ITUNES_NS}}}name").text = PODCAST_AUTHOR
+    ET.SubElement(owner, f"{{{ITUNES_NS}}}email").text = PODCAST_EMAIL
     ET.SubElement(channel, f"{{{ITUNES_NS}}}summary").text = PODCAST_DESCRIPTION
     ET.SubElement(channel, f"{{{ITUNES_NS}}}explicit").text = "false"
     cat = ET.SubElement(channel, f"{{{ITUNES_NS}}}category")
@@ -156,6 +190,7 @@ def update_feed(episode_date, mp3_path, articles, highlights="", overwrite=False
     else:
         rss, channel = _create_channel()
 
+    _ensure_channel_metadata(channel)
     _add_item(channel, episode_date, mp3_path, articles, highlights)
 
     # Write with XML declaration

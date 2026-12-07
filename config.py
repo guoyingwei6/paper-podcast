@@ -49,4 +49,5 @@ OUTPUT_DIR = os.getenv("OUTPUT_DIR", "output")
 PODCAST_TITLE = "Paper Podcast - 科研播客"
 PODCAST_DESCRIPTION = "AI 生成的科研论文解读播客，由两位动物基因组学博士主持"
 PODCAST_AUTHOR = "Paper Podcast"
+PODCAST_EMAIL = os.getenv("PODCAST_EMAIL", "guoyingwei6@outlook.com")
 GITHUB_REPO = "guoyingwei6/paper-podcast"
