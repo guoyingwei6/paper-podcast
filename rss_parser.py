@@ -1,12 +1,17 @@
 import asyncio
+import calendar
+from datetime import datetime, timezone
 import html
+import os
 import re
+import xml.etree.ElementTree as ET
 
 import feedparser
 import httpx
 from bs4 import BeautifulSoup
 
 from article_sources import (
+    DOI_RE,
     MAX_CONTENT_CHARS,
     SECTION_HEADINGS,
     STOP_HEADINGS,
@@ -45,19 +50,45 @@ JOURNAL_MAP = {
 }
 
 
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+_META_LINE_RE = re.compile(r"(?:^|,\s*)\d{4}-\d{2}-\d{2}$")
+_ZW_JOURNAL_RE = re.compile(
+    r'<p[^>]*class=["\'][^"\']*\bzw-journal\b[^"\']*["\'][^>]*>(?:Journal:\s*)?(.*?)</p>',
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _extract_field_value(pattern: str, summary: str) -> str:
+    match = re.search(pattern, summary, re.IGNORECASE)
+    if not match:
+        return ""
+    value = re.split(
+        r"(?:<br\s*/?>|</p>|\n|\s+Authors?:)",
+        match.group(1),
+        maxsplit=1,
+        flags=re.IGNORECASE,
+    )[0]
+    cleaned = _strip_markup(value)
+    if cleaned.lower() == "not provided":
+        return ""
+    return cleaned
+
+
 def _extract_journal(entry: dict) -> str:
     """从 RSS 条目中提取期刊名。"""
-    # 优先从 summary 的 Venue 字段提取
     summary = entry.get("summary", "")
-    venue_match = re.search(r"Venue:\s*(.+)", summary)
-    if venue_match:
-        venue = re.split(
-            r"(?:<br\s*/?>|</p>|\n|\s+Authors?:)",
-            venue_match.group(1),
-            maxsplit=1,
-            flags=re.IGNORECASE,
-        )[0]
-        return _strip_markup(venue)
+
+    zw_match = _ZW_JOURNAL_RE.search(summary)
+    if zw_match:
+        journal = _strip_markup(zw_match.group(1))
+        if journal and journal.lower() != "not provided":
+            return journal
+
+    # 从 summary 的 Venue / Journal 字段提取
+    for pattern in (r"Venue:\s*(.+)", r"Journal:\s*(.+)"):
+        journal = _extract_field_value(pattern, summary)
+        if journal:
+            return journal
 
     # 从 DOI 链接推断
     link = entry.get("link", "")
@@ -121,22 +152,116 @@ def clean_title(title: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def parse_feed(rss_url: str, count: int) -> list[dict]:
-    """解析 RSS feed，返回文章列表。"""
+def _split_bilingual_title(raw_title: str) -> tuple[str, str]:
+    cleaned = clean_title(raw_title)
+    if " | " in cleaned:
+        left, right = cleaned.rsplit(" | ", 1)
+        if _CJK_RE.search(right):
+            return left.strip(), right.strip()
+    return cleaned, ""
+
+
+def _extract_summary_text(summary: str) -> str:
+    """提取纯文本摘要：优先抽取 ZotWatch2 的 zw-abs-en，其次剥离 HTML 标签。"""
+    if not summary:
+        return ""
+    if not re.search(r"<[a-zA-Z/][^>]*>", summary):
+        return re.sub(r"\s+", " ", html.unescape(summary)).strip()
+    soup = BeautifulSoup(summary, "lxml")
+    abs_en = soup.find("div", class_="zw-abs-en")
+    target = abs_en if abs_en is not None else soup
+    return re.sub(r"\s+", " ", target.get_text(" ", strip=True)).strip()
+
+
+def _normalize_title(title: str) -> str:
+    return re.sub(r"\s+", " ", html.unescape(title or "")).strip().lower()
+
+
+def load_covered_articles(feed_path: str) -> tuple[set[str], set[str]]:
+    """从本仓 feed.xml 提取已播文章的 DOI（小写）和英文标题（小写归一化）。"""
+    if not feed_path or not os.path.exists(feed_path):
+        return set(), set()
+
+    tree = ET.parse(feed_path)
+    seen_dois: set[str] = set()
+    seen_titles: set[str] = set()
+
+    for item in tree.getroot().findall("./channel/item"):
+        desc = item.findtext("description") or ""
+        for match in DOI_RE.findall(desc):
+            seen_dois.add(match.rstrip(").,;]").lower())
+
+        body = desc.split("本期讨论文章：", 1)[1].strip() if "本期讨论文章：" in desc else desc
+        for block in re.split(r"\n\s*\n", body):
+            raw_lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+            if not raw_lines:
+                continue
+            if all(ln.startswith("- ") for ln in raw_lines):
+                for ln in raw_lines:
+                    title = ln[2:].strip()
+                    if title and not _CJK_RE.search(title):
+                        seen_titles.add(_normalize_title(title))
+                continue
+
+            lines = [ln for ln in raw_lines if not ln.startswith(("http://", "https://"))]
+            if lines and (
+                _META_LINE_RE.search(lines[0])
+                or (len(lines) >= 3 and _CJK_RE.search(lines[2]) and not _CJK_RE.search(lines[1]))
+            ):
+                lines = lines[1:]
+            if lines and not _CJK_RE.search(lines[0]):
+                seen_titles.add(_normalize_title(lines[0]))
+
+    return seen_dois, seen_titles
+
+
+def parse_feed(
+    rss_url: str,
+    count: int,
+    max_age_days: int = 7,
+    seen_dois: set[str] | None = None,
+    seen_titles: set[str] | None = None,
+) -> list[dict]:
+    """解析 RSS feed，先去重与时间窗筛选，再按 count 截断返回文章列表。"""
     feed = feedparser.parse(rss_url)
-    entries = feed.entries if count <= 0 else feed.entries[:count]
+    doi_set = {d.lower() for d in seen_dois} if seen_dois else set()
+    title_set = {_normalize_title(t) for t in seen_titles} if seen_titles else set()
+    cutoff_ts = (
+        datetime.now(timezone.utc).timestamp() - max_age_days * 86400
+        if max_age_days > 0
+        else None
+    )
+
     articles = []
-    for entry in entries:
-        article = {
-            "title": clean_title(entry.get("title", "")),
-            "link": entry.get("link", ""),
+    for entry in feed.entries:
+        title, title_zh = _split_bilingual_title(entry.get("title", ""))
+        link = entry.get("link", "")
+        raw_summary = entry.get("summary", "")
+        doi = extract_doi(link, raw_summary)
+
+        if doi and doi.lower() in doi_set:
+            continue
+        if title and _normalize_title(title) in title_set:
+            continue
+
+        published_parsed = entry.get("published_parsed")
+        if cutoff_ts is not None and published_parsed is not None:
+            if calendar.timegm(published_parsed) < cutoff_ts:
+                continue
+
+        articles.append({
+            "title": title,
+            "title_zh": title_zh,
+            "link": link,
             "published": _format_date(entry),
             "journal": _extract_journal(entry),
-            "summary": entry.get("summary", ""),
-            "doi": extract_doi(entry.get("link", ""), entry.get("summary", "")),
+            "summary": _extract_summary_text(raw_summary),
+            "doi": doi,
             "content": "",
-        }
-        articles.append(article)
+        })
+        if count > 0 and len(articles) >= count:
+            break
+
     return articles
 
 
@@ -152,7 +277,7 @@ async def _fetch_article_content(client: httpx.AsyncClient, article: dict) -> st
         if content:
             return content
 
-    doi = extract_doi(article.get("link", ""), article.get("summary", ""))
+    doi = article.get("doi") or extract_doi(article.get("link", ""), article.get("summary", ""))
     if not doi:
         return ""
 
@@ -214,15 +339,27 @@ async def _fetch_all_content(articles: list[dict]) -> None:
                 content = await _fetch_article_content(client, article)
             if content:
                 article["content"] = content
-            elif article["summary"]:
-                article["content"] = article["summary"]
+            elif article.get("summary"):
+                article["content"] = _extract_summary_text(article["summary"])
 
         await asyncio.gather(*(worker(i, a) for i, a in enumerate(articles)))
 
 
-def get_articles(rss_url: str, count: int) -> list[dict]:
+def get_articles(
+    rss_url: str,
+    count: int,
+    max_age_days: int = 7,
+    seen_dois: set[str] | None = None,
+    seen_titles: set[str] | None = None,
+) -> list[dict]:
     """获取文章列表并抓取正文。count<=0 表示全部。"""
-    articles = parse_feed(rss_url, count)
+    articles = parse_feed(
+        rss_url,
+        count,
+        max_age_days=max_age_days,
+        seen_dois=seen_dois,
+        seen_titles=seen_titles,
+    )
     print(f"从 RSS 获取到 {len(articles)} 篇文章")
 
     if articles:

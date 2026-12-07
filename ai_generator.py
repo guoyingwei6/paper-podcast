@@ -1,11 +1,18 @@
+import json
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
+import config
 from config import ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL, ANTHROPIC_MODEL
-from paper_analysis import PaperAnalysis, parse_paper_analysis_json
-from prompts import ANALYZE_ARTICLE_PROMPT, GENERATE_PODCAST_BATCH_PROMPT
+from paper_analysis import PaperAnalysis, _load_json_object, parse_paper_analysis_json
+from prompts import (
+    ANALYZE_ARTICLE_BATCH_PROMPT,
+    ANALYZE_ARTICLE_PROMPT,
+    GENERATE_PODCAST_BATCH_PROMPT,
+)
 
 # api.anthropic.com 只接受 Messages API；其他地址按 OpenAI 兼容网关处理。
 _ANTHROPIC_NATIVE = "api.anthropic.com" in ANTHROPIC_BASE_URL
@@ -25,14 +32,18 @@ HEADERS = (
     }
 )
 
-# 逐篇 AI 分析的并发数
-ANALYSIS_CONCURRENCY = 5
 # 单篇分析返回非 JSON 时再重试一次，避免偶发的模型格式问题直接丢弃文章。
 ANALYSIS_MAX_ATTEMPTS = 2
+BATCH_CONTENT_MAX_CHARS = 8000
 
-# 批量标题翻译失败（截断、解析不到）时重试，避免整期节目缺失中文标题。
-TRANSLATE_MAX_ATTEMPTS = 3
-TRANSLATE_BATCH_SIZE = 5
+# 免费标题翻译接口（主用 B 站 Index-Translate，失败兜底 Google Translate gtx）
+BILIBILI_TRANSLATE_URL = "https://index-translate.bilibili.com/v1/chat/completions"
+BILIBILI_TRANSLATE_MODEL = "Index-Translate-35B-A3B"
+GOOGLE_GTX_TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
+_TRANSLATE_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+)
 
 # 为模型推理和最终正文共同预留输出额度。
 MODEL_MAX_TOKENS = 16384
@@ -47,71 +58,96 @@ SCRIPT_BATCH_SIZE = 3
 # 脚本批次缺文章时自动重写，最终仍保留硬性校验，避免发布不完整节目。
 SCRIPT_BATCH_MAX_ATTEMPTS = 3
 # 网络和上游限流/服务端错误重试，避免单次抖动让整期生成失败。
-CHAT_MAX_ATTEMPTS = 3
+CHAT_MAX_ATTEMPTS = 5
 CHAT_RETRY_STATUS = {429, 500, 502, 503, 504}
+
+_CHAT_RATE_LOCK = threading.Lock()
+_last_chat_request_at: float | None = None
+
+
+def _wait_chat_interval() -> None:
+    """用线程锁保证两次大模型 API 请求之间至少间隔 config.AI_REQUEST_INTERVAL 秒。"""
+    global _last_chat_request_at
+    interval = max(0.0, float(config.AI_REQUEST_INTERVAL))
+    with _CHAT_RATE_LOCK:
+        now = time.monotonic()
+        if interval > 0 and _last_chat_request_at is not None:
+            elapsed = now - _last_chat_request_at
+            if elapsed < interval:
+                time.sleep(interval - elapsed)
+        _last_chat_request_at = time.monotonic()
 
 
 def _chat_raw(prompt: str, max_tokens: int = MODEL_MAX_TOKENS) -> str:
-    """调用模型 API，仅过滤 think 标签；截断必须显式失败。"""
+    """调用模型 API，仅过滤 think 标签；截断或空响应必须显式失败并按策略重试。"""
     payload = {
         "model": ANTHROPIC_MODEL,
         "max_tokens": max_tokens,
         "messages": [{"role": "user", "content": prompt}],
     }
 
-    last_error = None
+    last_error: Exception | None = None
     for attempt in range(1, CHAT_MAX_ATTEMPTS + 1):
         try:
+            _wait_chat_interval()
             resp = httpx.post(API_URL, json=payload, headers=HEADERS, timeout=120)
             resp.raise_for_status()
             data = resp.json()
-            break
-        except (httpx.TimeoutException, httpx.TransportError) as e:
-            last_error = e
+
+            if _ANTHROPIC_NATIVE:
+                raw_text = "".join(
+                    block.get("text", "")
+                    for block in data.get("content", [])
+                    if isinstance(block, dict) and block.get("type") == "text"
+                )
+                stop_reason = data.get("stop_reason")
+            else:
+                choices = data.get("choices") or []
+                if not choices:
+                    raise ValueError("模型响应缺少 choices")
+                message = choices[0].get("message") or {}
+                raw_text = message.get("content")
+                stop_reason = choices[0].get("finish_reason")
+
+            if stop_reason in ("length", "max_tokens"):
+                raise ModelOutputTruncatedError(
+                    f"模型响应被截断 (finish_reason={stop_reason}, max_tokens={max_tokens})"
+                )
+
+            if raw_text is None or not str(raw_text).strip():
+                raise ValueError("模型响应 content 为空")
+
+            # 过滤 DeepSeek-R1 的 <think>...</think> 思考过程
+            text = re.sub(r"<think>.*?</think>", "", str(raw_text), flags=re.DOTALL).strip()
+            if not text:
+                raise ValueError("模型响应过滤思考过程后为空")
+            return text
+        except ModelOutputTruncatedError:
+            raise
         except httpx.HTTPStatusError as e:
             if e.response.status_code not in CHAT_RETRY_STATUS:
                 raise
             last_error = e
-            retry_after = e.response.headers.get("Retry-After", "")
-            try:
-                wait = max(1.0, min(float(retry_after), 30.0))
-            except ValueError:
-                wait = min(2 ** (attempt - 1), 8)
-            if attempt < CHAT_MAX_ATTEMPTS:
-                print(f"  [重试] 模型 API 暂时失败，{wait:g}s 后重试: {e}")
-                time.sleep(wait)
-                continue
-        else:
-            last_error = None
-            break
+            wait = float(min(5 * (2 ** (attempt - 1)), 60))
+            if e.response.status_code in (429, 503):
+                retry_after = e.response.headers.get("Retry-After", "")
+                try:
+                    wait = max(1.0, min(float(retry_after), 65.0))
+                except (TypeError, ValueError):
+                    pass
+        except (httpx.TimeoutException, httpx.TransportError, ValueError) as e:
+            last_error = e
+            wait = float(min(5 * (2 ** (attempt - 1)), 60))
 
         if attempt < CHAT_MAX_ATTEMPTS:
-            wait = min(2 ** (attempt - 1), 8)
-            print(f"  [重试] 模型 API 暂时失败，{wait}s 后重试: {last_error}")
+            print(
+                f"  [重试] 模型 API 暂时失败 ({attempt}/{CHAT_MAX_ATTEMPTS})，"
+                f"{wait:g}s 后重试: {last_error}"
+            )
             time.sleep(wait)
 
-    if last_error is not None:
-        raise last_error
-
-    if _ANTHROPIC_NATIVE:
-        text = "".join(
-            block.get("text", "")
-            for block in data.get("content", [])
-            if isinstance(block, dict) and block.get("type") == "text"
-        )
-        stop_reason = data.get("stop_reason")
-    else:
-        text = data["choices"][0]["message"]["content"]
-        stop_reason = data["choices"][0].get("finish_reason")
-
-    if stop_reason == "length" or stop_reason == "max_tokens":
-        raise ModelOutputTruncatedError(
-            f"模型响应被截断 (finish_reason={stop_reason}, max_tokens={max_tokens})"
-        )
-
-    # 过滤 DeepSeek-R1 的 <think>...</think> 思考过程
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
-    return text
+    assert last_error is not None
+    raise last_error
 
 
 def _chat(prompt: str, max_tokens: int = MODEL_MAX_TOKENS) -> str:
@@ -137,6 +173,87 @@ def analyze_article(article: dict) -> PaperAnalysis:
         content=article["content"],
     )
     return parse_paper_analysis_json(_chat_raw(prompt))
+
+
+def _analyze_single(article: dict, label: str = "") -> PaperAnalysis | None:
+    """单篇分析（带格式异常重试）；持续失败返回 None 以跳过该篇。"""
+    prefix = f"{label} " if label else ""
+    last_error = None
+    for attempt in range(1, ANALYSIS_MAX_ATTEMPTS + 1):
+        try:
+            return analyze_article(article)
+        except Exception as e:
+            last_error = e
+            if attempt < ANALYSIS_MAX_ATTEMPTS:
+                print(
+                    f"  [重试] {prefix}分析返回异常，"
+                    f"准备第 {attempt + 1}/{ANALYSIS_MAX_ATTEMPTS} 次: {e}"
+                )
+    print(f"  [警告] {prefix}分析失败，已跳过 ({article.get('title', '')}): {last_error}")
+    return None
+
+
+def analyze_article_batch(batch: list[dict]) -> list[PaperAnalysis | None]:
+    """优先批量分析 1-3 篇论文；整批失败或漏篇时仅对漏掉篇目回退单篇 analyze_article 补齐。"""
+    results: list[PaperAnalysis | None] = [None] * len(batch)
+    valid_items = [(i, a) for i, a in enumerate(batch) if (a.get("content") or "").strip()]
+    for _, article in enumerate(batch):
+        if not (article.get("content") or "").strip():
+            print(f"  [警告] 跳过无可用正文的文章: {article.get('title', '')}")
+
+    if not valid_items:
+        return results
+
+    chunks = []
+    for prompt_idx, (_, article) in enumerate(valid_items, 1):
+        content = (article.get("content") or "").strip()[:BATCH_CONTENT_MAX_CHARS]
+        chunks.append(
+            f"### 文章 index={prompt_idx}\n"
+            f"文章标题：{article.get('title', '')}\n"
+            f"文章内容：\n{content}"
+        )
+
+    prompt = ANALYZE_ARTICLE_BATCH_PROMPT.format(
+        count=len(valid_items),
+        articles_text="\n\n".join(chunks),
+    )
+
+    parsed_indices: set[int] = set()
+    try:
+        payload = _load_json_object(_chat_raw(prompt))
+        items = payload.get("articles")
+        if not isinstance(items, list):
+            raise ValueError("batch analysis response missing 'articles' list")
+
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            raw_idx = item.get("index")
+            if isinstance(raw_idx, bool):
+                continue
+            try:
+                idx = int(raw_idx)
+            except (TypeError, ValueError):
+                continue
+            if not (1 <= idx <= len(valid_items)) or idx in parsed_indices:
+                continue
+            try:
+                analysis = parse_paper_analysis_json(json.dumps(item, ensure_ascii=False))
+            except Exception as e:
+                print(f"  [警告] 批量分析第 {idx} 篇解析失败，将回退单篇补齐: {e}")
+                continue
+            orig_pos = valid_items[idx - 1][0]
+            results[orig_pos] = analysis
+            parsed_indices.add(idx)
+    except Exception as e:
+        print(f"  [警告] 批量分析失败，将回退单篇补齐: {e}")
+
+    for _, (orig_pos, article) in enumerate(valid_items, 1):
+        if results[orig_pos] is None:
+            print(f"  [补齐] 回退单篇分析: {article.get('title', '')}")
+            results[orig_pos] = _analyze_single(article)
+
+    return results
 
 
 def summarize_article(article: dict) -> str:
@@ -418,63 +535,84 @@ def generate_podcast_script(summaries: list[dict]) -> str:
     return "\n".join(script_parts)
 
 
+def _translate_via_bilibili(client: httpx.Client, title: str) -> str:
+    resp = client.post(
+        BILIBILI_TRANSLATE_URL,
+        headers={"User-Agent": _TRANSLATE_UA, "Content-Type": "application/json"},
+        json={
+            "model": BILIBILI_TRANSLATE_MODEL,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "Translate the English academic paper title into concise Simplified Chinese. Output only the translated title.",
+                },
+                {"role": "user", "content": title},
+            ],
+            "enable_thinking": False,
+        },
+        timeout=20,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    content = (data.get("choices") or [{}])[0].get("message", {}).get("content")
+    if not content or not str(content).strip():
+        raise ValueError("Bilibili 翻译返回空内容")
+    cleaned = re.sub(r"<think>.*?</think>", "", str(content), flags=re.DOTALL).strip()
+    if not cleaned:
+        raise ValueError("Bilibili 翻译过滤思考过程后为空")
+    return cleaned
+
+
+def _translate_via_google_gtx(client: httpx.Client, title: str) -> str:
+    resp = client.get(
+        GOOGLE_GTX_TRANSLATE_URL,
+        headers={"User-Agent": _TRANSLATE_UA},
+        params={"client": "gtx", "sl": "en", "tl": "zh-CN", "dt": "t", "q": title},
+        timeout=20,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    if not isinstance(data, list) or not data or not isinstance(data[0], list):
+        raise ValueError("Google Translate gtx 返回格式异常")
+    translated = "".join(
+        seg[0] for seg in data[0] if isinstance(seg, list) and seg and seg[0]
+    ).strip()
+    if not translated:
+        raise ValueError("Google Translate gtx 返回空内容")
+    return translated
+
+
 def translate_titles(articles: list[dict]) -> dict[str, str]:
-    """批量翻译文章标题为中文，返回 {英文标题: 中文标题} 字典。"""
-    titles = [a.get("title", "") for a in articles if a.get("title")]
+    """翻译缺失中文标题的文章（已有非空 title_zh 直接跳过，缺失项走免费接口）。"""
     translations: dict[str, str] = {}
-    for start in range(0, len(titles), TRANSLATE_BATCH_SIZE):
-        translations.update(_translate_title_batch(titles[start:start + TRANSLATE_BATCH_SIZE]))
-    return translations
+    missing_titles: list[str] = []
 
-
-def _translate_title_batch(titles: list[str]) -> dict[str, str]:
-    numbered = "\n".join(f"{i+1}. {t}" for i, t in enumerate(titles))
-    prompt = (
-        "请将以下论文标题逐条翻译为中文，保持编号格式，每行一条，只输出翻译结果，不要解释。"
-        "要求：按英文字面意思直译，不要根据记忆联想已知的中文论文标题来替换。\n\n"
-        + numbered
-    )
-    translations: dict[str, str] = {}
-    for attempt in range(1, TRANSLATE_MAX_ATTEMPTS + 1):
-        try:
-            result = _chat_raw(prompt)
-        except ModelOutputTruncatedError as e:
-            if attempt == TRANSLATE_MAX_ATTEMPTS:
-                raise
-            print(f"  [重试] 标题翻译被截断，第 {attempt + 1}/{TRANSLATE_MAX_ATTEMPTS} 次: {e}")
+    for article in articles:
+        title = (article.get("title") or "").strip()
+        if not title:
             continue
+        existing_zh = (article.get("title_zh") or "").strip()
+        if existing_zh:
+            translations[title] = existing_zh
+        elif title not in translations and title not in missing_titles:
+            missing_titles.append(title)
 
-        # 从第一个 "1." 开头的行开始解析，跳过可能的思考/前言段落
-        list_match = re.search(r"(?m)^1[.、]", result)
-        if list_match:
-            result = result[list_match.start():]
+    if not missing_titles:
+        return translations
 
-        translations = {}
-        for line in result.strip().split("\n"):
-            line = line.strip()
-            if not line:
+    with httpx.Client() as client:
+        for title in missing_titles:
+            try:
+                translations[title] = _translate_via_bilibili(client, title)
                 continue
-            m = re.match(r"^(\d+)[.、\s]+(.+)$", line)
-            if m:
-                idx = int(m.group(1)) - 1
-                translation = m.group(2).strip()
-                # 只取每个编号的第一次出现，防止模型在结尾"总结"时覆盖正确翻译
-                if 0 <= idx < len(titles) and translation and titles[idx] not in translations:
-                    translations[titles[idx]] = translation
+            except Exception as e:
+                print(f"  [回退] B站免费翻译失败，切换 Google gtx ({title[:40]}): {e}")
 
-        missing = [t for t in titles if t not in translations]
-        if not missing:
-            return translations
-        if attempt < TRANSLATE_MAX_ATTEMPTS:
-            print(
-                f"  [重试] 标题翻译不完整（{len(missing)}/{len(titles)} 条缺失），"
-                f"第 {attempt + 1}/{TRANSLATE_MAX_ATTEMPTS} 次..."
-            )
+            try:
+                translations[title] = _translate_via_google_gtx(client, title)
+            except Exception as e:
+                print(f"  [警告] Google gtx 翻译也失败，将保留英文标题 ({title[:40]}): {e}")
 
-    print(
-        f"  [警告] 标题翻译重试 {TRANSLATE_MAX_ATTEMPTS} 次后仍有 "
-        f"{len(missing)}/{len(titles)} 条缺失，本期这些文章将只显示英文标题"
-    )
     return translations
 
 
@@ -505,41 +643,48 @@ def generate_episode_highlights(articles: list[dict]) -> str:
 
 
 def process_articles(articles: list[dict]) -> str:
-    """完整 pipeline：翻译标题 → 逐篇总结 → 生成播客脚本。"""
-    # 批量翻译标题
+    """完整 pipeline：翻译缺失标题 → 批量/单篇总结 → 生成播客脚本。"""
+    # 翻译缺失中文标题（保留 RSS 已自带的 title_zh）
     print("翻译文章标题...")
     title_map = translate_titles(articles)
     for article in articles:
-        article["title_zh"] = title_map.get(article.get("title", ""), "")
+        if not (article.get("title_zh") or "").strip():
+            title = article.get("title", "")
+            article["title_zh"] = title_map.get(title) or title_map.get(title.strip(), "")
 
     total = len(articles)
-
-    def _analyze(index_article):
-        index, article = index_article
-        if not article.get("content", "").strip():
-            print(f"  [警告] 第 {index+1} 篇没有可用正文，已跳过，避免凭标题编造结果")
-            return index, None
-        print(f"  [{index+1}/{total}] AI 总结: {article['title']}")
-        last_error = None
-        for attempt in range(1, ANALYSIS_MAX_ATTEMPTS + 1):
-            try:
-                return index, analyze_article(article)
-            except Exception as e:
-                last_error = e
-                if attempt < ANALYSIS_MAX_ATTEMPTS:
-                    print(
-                        f"  [重试] 第 {index+1} 篇分析返回异常，"
-                        f"准备第 {attempt + 1}/{ANALYSIS_MAX_ATTEMPTS} 次: {e}"
-                    )
-        # 单篇持续失败（模型漏字段、抓取内容不足等）不应拖垮整期，跳过该篇
-        print(f"  [警告] 第 {index+1} 篇分析失败，已跳过: {last_error}")
-        return index, None
-
-    max_workers = max(1, min(ANALYSIS_CONCURRENCY, total))
     analyses: dict[int, PaperAnalysis | None] = {}
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        for index, analysis in executor.map(_analyze, enumerate(articles)):
-            analyses[index] = analysis
+    valid_entries: list[tuple[int, dict]] = []
+
+    for index, article in enumerate(articles):
+        if not (article.get("content") or "").strip():
+            print(f"  [警告] 第 {index+1} 篇没有可用正文，已跳过，避免凭标题编造结果")
+            analyses[index] = None
+        else:
+            valid_entries.append((index, article))
+
+    batch_size = max(1, int(config.ANALYSIS_BATCH_SIZE))
+    batches = [
+        valid_entries[start:start + batch_size]
+        for start in range(0, len(valid_entries), batch_size)
+    ]
+
+    def _run_batch(batch_entries: list[tuple[int, dict]]) -> list[tuple[int, PaperAnalysis | None]]:
+        if len(batch_entries) == 1:
+            idx, article = batch_entries[0]
+            print(f"  [{idx+1}/{total}] AI 总结: {article['title']}")
+            return [(idx, _analyze_single(article, label=f"第 {idx+1} 篇"))]
+        indices_desc = ", ".join(str(idx + 1) for idx, _ in batch_entries)
+        print(f"  [第 {indices_desc} 篇/{total}] AI 批量总结 ({len(batch_entries)} 篇)...")
+        batch_results = analyze_article_batch([article for _, article in batch_entries])
+        return [(idx, analysis) for (idx, _), analysis in zip(batch_entries, batch_results)]
+
+    if batches:
+        max_workers = max(1, min(int(config.AI_CONCURRENCY), len(batches)))
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            for batch_pairs in executor.map(_run_batch, batches):
+                for index, analysis in batch_pairs:
+                    analyses[index] = analysis
 
     summaries = []
     kept_articles = []

@@ -4,11 +4,19 @@ import subprocess
 import sys
 from datetime import datetime, timezone, timedelta
 
-from config import ANTHROPIC_API_KEY, RSS_URL, ARTICLE_COUNT, OUTPUT_DIR, GITHUB_REPO
-from rss_parser import get_articles
+from config import (
+    ANTHROPIC_API_KEY,
+    ARTICLE_COUNT,
+    GITHUB_REPO,
+    OUTPUT_DIR,
+    RSS_MAX_AGE_DAYS,
+    RSS_URL,
+)
+from rss_parser import get_articles, load_covered_articles
 from ai_generator import process_articles, generate_episode_highlights
 from tts_engine import run_tts
 from audio_merger import merge_audio, cleanup_temp
+import feed_generator
 from feed_generator import update_feed
 
 
@@ -98,10 +106,17 @@ def main():
 
     # Step 1: 获取文章
     print(f"\n📡 获取 RSS 文章 ({args.rss})")
-    articles = get_articles(args.rss, args.count)
+    seen_dois, seen_titles = load_covered_articles(feed_generator.FEED_PATH)
+    articles = get_articles(
+        args.rss,
+        args.count,
+        max_age_days=RSS_MAX_AGE_DAYS,
+        seen_dois=seen_dois,
+        seen_titles=seen_titles,
+    )
     if not articles:
-        print("未获取到文章，退出")
-        sys.exit(1)
+        print("没有新的未播文章，跳过本期播客生成")
+        sys.exit(0)
 
     # Step 2: AI 生成播客脚本
     print("\n🤖 AI 生成播客脚本")

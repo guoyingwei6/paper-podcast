@@ -10,8 +10,10 @@
 
 ## 主要特性
 
-- 自动从 RSS 源抓取科研论文，支持 Nature、Genome Research、BMC Genomics 等主流期刊
-- 使用 AI 智能总结论文核心发现、研究方法和创新点
+- 自动从 RSS 源抓取科研论文，全面适配 ZotWatch2 双语 RSS（拆分 `英文 | 中文` 双语标题、提取 `zw-journal`/`Journal:` 期刊名与 `zw-abs-en` 纯文本摘要）
+- 内置 `feed.xml` 历史已播 DOI/标题去重与时间窗筛选（默认 7 天）；若无新文章则跳过生成并正常退出（exit 0）
+- 免费标题翻译：优先直接复用 RSS 中的中文标题（0 大模型请求），缺失项使用 B 站 `Index-Translate-35B-A3B` 免 Key 接口并兜底 Google Translate `gtx` 接口
+- 使用 AI 批量总结论文核心发现、研究方法和创新点（支持 1-3 篇批量分析与漏篇单篇补齐、限流间隔与 429/503 退避重试）
 - 生成双人主持对话脚本（小薇 & 老张），让论文解读更生动有趣
 - 通过 Edge TTS 合成高质量中文语音
 - 自动生成 iTunes 兼容的 RSS Feed，支持主流播客 App 订阅
@@ -61,6 +63,18 @@ RSS 订阅源 → 抓取论文 → AI 总结 → 生成对话脚本 → TTS 语�
 > 大模型服务需支持 OpenAI Chat Completions API（`/chat/completions` 端点），推荐使用 [SiliconFlow](https://siliconflow.cn)（提供 DeepSeek、Qwen 等模型，有免费额度）。
 >
 > RSS 订阅源推荐配合 [ZotWatch](https://github.com/guoyingwei6/ZotWatch) 使用，可自动将 Zotero 文献库生成 RSS Feed。
+
+#### 筛选、限流与批处理环境变量
+
+工作流与本地运行支持通过以下环境变量控制时间窗、并发与批处理策略：
+
+| 变量名 | 默认值（`config.py` / Workflow） | 说明 |
+|--------|----------------------------------|------|
+| `ARTICLE_COUNT` | `5` / `'20'` | 筛选后最多保留的文章数（`0` 表示不截断） |
+| `RSS_MAX_AGE_DAYS` | `7` / `'7'` | 仅处理最近 N 天内发布的文章（`<=0` 表示不限制） |
+| `AI_CONCURRENCY` | `1` / `'1'` | 论文分析并发工作线程数 |
+| `AI_REQUEST_INTERVAL` | `4.5` / `'4.5'` | 每次大模型 API 请求之间的最小间隔秒数（线程锁串行节流） |
+| `ANALYSIS_BATCH_SIZE` | `3` / `'3'` | 单次批量分析论文篇数（建议 1-3 篇，漏篇自动回退单篇补齐） |
 
 ### 第三步：启用 GitHub Actions 和 Pages
 

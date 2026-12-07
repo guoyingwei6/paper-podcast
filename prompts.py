@@ -30,6 +30,41 @@ JSON 字段：
 
 SUMMARIZE_ARTICLE_PROMPT = ANALYZE_ARTICLE_PROMPT
 
+ANALYZE_ARTICLE_BATCH_PROMPT = """你是一位专业的科研文献阅读助手。请逐篇将下方提供的 {count} 篇论文解读成结构化 JSON，供后续播客脚本使用。
+
+要求：
+- 只输出一个 JSON 对象，不要 Markdown，不要解释，不要输出思考过程
+- 必须覆盖全部 {count} 篇文章，每篇用对应的 index（1..{count}）标识，不能漏篇、不能合并、不能改变编号
+- 每篇文章的所有 11 个字段都必须有内容；原文没有明确给出的地方，用“原文未明确说明”开头说明不确定性
+- key_findings_with_numbers 必须尽量保留数字、比较对象、样本量、效应方向或统计指标
+- limitations 必须写出至少一个需要谨慎解读的点，不能只写“无”
+- caveats_for_hosts 必须提醒主持人避免过度解读、因果倒置或超出论文证据
+- 内容要面向动物基因组学、生物信息学和生命科学听众
+
+待分析文章：
+{articles_text}
+
+输出 JSON 格式：
+{{
+  "articles": [
+    {{
+      "index": 1,
+      "research_question": "这篇论文要回答的核心科学问题",
+      "why_it_matters": "这个问题为什么重要",
+      "study_design": "研究设计或文章类型",
+      "data_and_samples": "数据来源、样本、物种、群体或实验材料",
+      "methods": "关键方法、模型、实验或分析流程",
+      "key_findings_with_numbers": ["关键结果1，保留数字或比较对象", "关键结果2"],
+      "mechanism_or_interpretation": "作者对结果的机制解释或你的谨慎解释",
+      "limitations": "局限性、适用边界或需要额外验证的地方",
+      "field_context": "放在动物基因组学/生物信息学/生命科学领域里的意义",
+      "talking_points_for_podcast": ["适合主持人展开的讨论点1", "讨论点2"],
+      "caveats_for_hosts": ["主持人需要避免的过度解读1", "谨慎点2"]
+    }}
+  ]
+}}
+"""
+
 GENERATE_PODCAST_BATCH_PROMPT = """你是一位播客脚本编辑，负责将科研文章总结编写成双主持人的中文播客对话脚本片段。
 
 ## 主持人设定

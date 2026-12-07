@@ -22,6 +22,12 @@ ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929")
 # RSS
 RSS_URL = os.getenv("RSS_URL", "")
 ARTICLE_COUNT = _env_int("ARTICLE_COUNT", 5)
+RSS_MAX_AGE_DAYS = _env_int("RSS_MAX_AGE_DAYS", 7)
+
+# AI 并发与限流
+AI_CONCURRENCY = _env_int("AI_CONCURRENCY", 1)
+AI_REQUEST_INTERVAL = float(os.getenv("AI_REQUEST_INTERVAL", "4.5") or "4.5")
+ANALYSIS_BATCH_SIZE = _env_int("ANALYSIS_BATCH_SIZE", 3)
 
 # TTS
 AUDIO_SPEED = os.getenv("AUDIO_SPEED", "+10%")

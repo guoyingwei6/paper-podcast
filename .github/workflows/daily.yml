@@ -37,7 +37,11 @@ jobs:
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
           ANTHROPIC_MODEL: ${{ secrets.ANTHROPIC_MODEL }}
           RSS_URL: ${{ secrets.RSS_URL }}
-          ARTICLE_COUNT: '0'
+          ARTICLE_COUNT: '20'
+          RSS_MAX_AGE_DAYS: '7'
+          AI_CONCURRENCY: '1'
+          AI_REQUEST_INTERVAL: '4.5'
+          ANALYSIS_BATCH_SIZE: '3'
           AUDIO_SPEED: '+10%'
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python main.py --publish
