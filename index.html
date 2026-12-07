@@ -4,317 +4,1712 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Paper Podcast - 科研播客</title>
+  <meta name="description" content="Paper Podcast 科研播客：两位动物基因组学博士每周解读前沿论文，提供双语文献目录与音频收听。">
   <link rel="icon" type="image/jpeg" href="cover.jpg">
   <link rel="apple-touch-icon" href="cover.jpg">
+  <link rel="alternate" type="application/rss+xml" title="Paper Podcast - 科研播客" href="https://podcast.guoyingwei.top/feed.xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('pp-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+          return;
+        }
+      } catch (e) {}
+      var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    :root {
-      --bg: #0f172a;
-      --text: #e2e8f0;
-      --header-grad-a: #1e293b;
-      --header-grad-b: #0f172a;
-      --border: #1e293b;
-      --heading: #f1f5f9;
-      --muted: #94a3b8;
-      --dim: #64748b;
-      --card: #1e293b;
-      --card-border: #334155;
-      --card-border-hover: #475569;
-      --accent: #60a5fa;
-      --accent-hover: #93bbfd;
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
     }
 
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg: #f8fafc;
-        --text: #1e293b;
-        --header-grad-a: #e2e8f0;
-        --header-grad-b: #f8fafc;
-        --border: #e2e8f0;
-        --heading: #0f172a;
-        --muted: #475569;
-        --dim: #64748b;
-        --card: #ffffff;
-        --card-border: #e2e8f0;
-        --card-border-hover: #cbd5e1;
-        --accent: #2563eb;
-        --accent-hover: #1d4ed8;
-      }
+    :root,
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f6f7f4;
+      --surface: #ffffff;
+      --surface-subtle: #eef1ec;
+      --nav-bg: rgba(246, 247, 244, 0.88);
+      --border: #dde2d9;
+      --border-strong: #c5cdc0;
+      --text: #161d18;
+      --muted: #4a574e;
+      --accent: #1f5c43;
+      --accent-hover: #164632;
+      --accent-contrast: #ffffff;
+      --accent-tint: rgba(31, 92, 67, 0.08);
+      --cover-shadow: 0 12px 28px rgba(22, 29, 24, 0.12);
+      --dock-shadow: 0 -8px 24px rgba(22, 29, 24, 0.08);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #101512;
+      --surface: #171e1a;
+      --surface-subtle: #1f2822;
+      --nav-bg: rgba(16, 21, 18, 0.88);
+      --border: #28332c;
+      --border-strong: #39483e;
+      --text: #edf1ec;
+      --muted: #a4b2a8;
+      --accent: #6ec49c;
+      --accent-hover: #8fd6b4;
+      --accent-contrast: #0d1712;
+      --accent-tint: rgba(110, 196, 156, 0.12);
+      --cover-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      --dock-shadow: 0 -10px 28px rgba(0, 0, 0, 0.36);
+    }
+
+    :root {
+      --font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: "Newsreader", "Noto Serif SC", "Songti SC", Georgia, serif;
+
+      /* Strictly 3 body sizes below masthead H1 */
+      --text-heading: 1.25rem;  /* 20px */
+      --text-body: 0.9375rem;   /* 15px */
+      --text-sm: 0.8125rem;     /* 13px */
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --max-width: 960px;
+    }
+
+    html {
+      scroll-behavior: smooth;
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg);
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      line-height: 1.65;
+      background-color: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
     }
 
-    .header {
-      text-align: center;
-      padding: 3rem 1rem 2rem;
-      background: linear-gradient(135deg, var(--header-grad-a) 0%, var(--header-grad-b) 100%);
-      border-bottom: 1px solid var(--border);
+    body.dock-open {
+      padding-bottom: 6.5rem;
     }
 
-    .header img {
-      width: 120px;
-      height: 120px;
-      border-radius: 16px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-      margin-bottom: 1rem;
+    a {
+      color: inherit;
     }
 
-    .header h1 {
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--heading);
-      margin-bottom: 0.5rem;
+    button,
+    input {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
     }
 
-    .header p {
-      font-size: 0.9rem;
+    /* Sticky single-line top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 64px;
+      background-color: transparent;
+      border-bottom: 1px solid transparent;
+      transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+    }
+
+    .topbar.scrolled {
+      background-color: var(--nav-bg);
+      border-bottom-color: var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .topbar-inner {
+      max-width: var(--max-width);
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      min-width: 0;
+    }
+
+    .topnav a {
+      font-size: var(--text-sm);
+      font-weight: 500;
       color: var(--muted);
-      max-width: 480px;
-      margin: 0 auto 1rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 160ms var(--ease-out);
     }
 
-    .subscribe {
+    .topnav a:hover,
+    .topnav a:focus-visible {
+      color: var(--accent);
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+
+    .theme-btn:hover,
+    .theme-btn:focus-visible {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .page-shell {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    /* Compact editorial masthead directly above live latest episode */
+    .masthead {
+      display: grid;
+      grid-template-columns: 136px minmax(0, 1fr);
+      gap: 1.75rem;
+      align-items: center;
+      padding-bottom: 2.25rem;
+    }
+
+    .masthead-cover {
+      width: 136px;
+      height: 136px;
+      border-radius: var(--radius-md);
+      object-fit: cover;
+      border: 1px solid var(--border);
+      box-shadow: var(--cover-shadow);
+      display: block;
+    }
+
+    .masthead-content {
+      min-width: 0;
+    }
+
+    .masthead h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      margin-bottom: 0.65rem;
+    }
+
+    .masthead-desc {
+      font-size: var(--text-body);
+      color: var(--muted);
+      max-width: 60ch;
+      margin-bottom: 1.15rem;
+    }
+
+    .masthead-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .primary-cta {
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
-      color: var(--muted);
-      font-size: 0.8rem;
-      text-decoration: none;
-      transition: border-color 0.2s;
-    }
-
-    .subscribe:hover { border-color: var(--accent); color: var(--text); }
-
-    .container {
-      max-width: 640px;
-      margin: 0 auto;
-      padding: 1.5rem 1rem 4rem;
-    }
-
-    .episode {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 1.25rem;
-      margin-bottom: 1rem;
-      transition: border-color 0.2s;
-    }
-
-    .episode:hover { border-color: var(--card-border-hover); }
-
-    .episode-date {
-      font-size: 0.75rem;
-      color: var(--dim);
-      margin-bottom: 0.5rem;
-    }
-
-    .episode-title {
-      font-size: 1.1rem;
+      padding: 0.6rem 1.1rem;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background-color: var(--accent);
+      color: var(--accent-contrast);
+      font-size: var(--text-sm);
       font-weight: 600;
-      color: var(--heading);
+      cursor: pointer;
+      transition: background-color 180ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+
+    .primary-cta:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .primary-cta:active {
+      transform: translateY(1px);
+    }
+
+    .cta-feedback {
+      font-size: var(--text-sm);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* Featured latest episode stage */
+    .featured-stage {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      margin-bottom: 3rem;
+      transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out);
+    }
+
+    .meta-line {
+      font-size: var(--text-sm);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
       margin-bottom: 0.5rem;
     }
 
-    .episode-duration {
-      font-size: 0.75rem;
-      color: var(--dim);
+    .featured-title {
+      font-family: var(--font-serif);
+      font-size: var(--text-heading);
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      color: var(--text);
       margin-bottom: 0.75rem;
     }
 
-    .episode audio {
-      width: 100%;
-      height: 40px;
-      margin-bottom: 0.75rem;
-    }
-
-    .episode-desc {
-      font-size: 0.8rem;
+    .highlights-prose {
+      font-size: var(--text-body);
       color: var(--muted);
-      line-height: 1.6;
-      white-space: pre-line;
-      display: none;
+      max-width: 65ch;
+      margin-bottom: 1.4rem;
     }
 
-    .episode-desc.open { display: block; }
+    /* Integrated custom player */
+    .player-panel {
+      background-color: var(--surface-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+      margin-bottom: 1.15rem;
+    }
 
-    .episode-desc a {
+    .player-main-row {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      gap: 0.85rem;
+      align-items: center;
+    }
+
+    .play-circle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--accent);
+      color: var(--accent-contrast);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+    }
+
+    .play-circle:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .play-circle:active {
+      transform: scale(0.96);
+    }
+
+    .play-circle.secondary {
+      width: 38px;
+      height: 38px;
+      background-color: var(--surface-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .play-circle.secondary:hover,
+    .play-circle.secondary.is-active {
+      background-color: var(--accent);
+      color: var(--accent-contrast);
+      border-color: var(--accent);
+    }
+
+    .skip-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .icon-text-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 0.35rem 0.5rem;
+      font-size: var(--text-sm);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+
+    .icon-text-btn:hover {
+      color: var(--text);
+      background-color: var(--accent-tint);
+    }
+
+    .scrub-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .time-readout {
+      font-size: var(--text-sm);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .scrub-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      min-width: 80px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .scrub-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--surface);
+      cursor: pointer;
+    }
+
+    .scrub-range::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--surface);
+      cursor: pointer;
+    }
+
+    /* Connected segmented control (radio inputs) for playback rate */
+    .speed-segmented {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      display: inline-flex;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .speed-segmented input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .speed-segmented label {
+      font-size: var(--text-sm);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+
+    .speed-segmented input:checked + label {
+      background-color: var(--accent);
+      color: var(--accent-contrast);
+    }
+
+    .player-footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+    }
+
+    .utility-links {
+      display: flex;
+      align-items: center;
+      gap: 1.15rem;
+      flex-wrap: wrap;
+    }
+
+    .text-link,
+    .toggle-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: color 160ms var(--ease-out);
+    }
+
+    .text-link:hover,
+    .toggle-link:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
+
+    /* Structured paper list inside episodes */
+    .article-drawer {
+      display: none;
+      margin-top: 1.25rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .article-drawer.open {
+      display: block;
+    }
+
+    .article-drawer-title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.65rem;
+    }
+
+    .paper-list {
+      list-style: none;
+    }
+
+    .paper-item {
+      padding: 0.75rem 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .paper-item:first-child {
+      border-top: none;
+      padding-top: 0.25rem;
+    }
+
+    .paper-meta {
+      font-size: var(--text-sm);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 0.2rem;
+    }
+
+    .paper-primary {
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.5;
+      max-width: 65ch;
+    }
+
+    .paper-secondary {
+      font-size: var(--text-sm);
+      color: var(--muted);
+      line-height: 1.5;
+      margin-top: 0.15rem;
+      max-width: 65ch;
+    }
+
+    .paper-doi {
+      display: inline-block;
+      margin-top: 0.25rem;
+      font-size: var(--text-sm);
       color: var(--accent);
       text-decoration: none;
       word-break: break-all;
     }
 
-    .episode-desc a:hover { color: var(--accent-hover); text-decoration: underline; }
+    .paper-doi:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
 
-    .toggle-btn {
+    /* Below-the-fold archive */
+    .archive-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.85rem 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .archive-heading-group {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+
+    .archive-heading-group h2 {
+      font-family: var(--font-serif);
+      font-size: var(--text-heading);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .archive-count {
+      font-size: var(--text-sm);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 260px;
+      max-width: 340px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.5rem 2rem 0.5rem 0.85rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      font-size: var(--text-sm);
+      color: var(--text);
+      outline: none;
+      transition: border-color 160ms var(--ease-out);
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
       background: none;
       border: none;
-      color: var(--accent);
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
+      color: var(--muted);
       cursor: pointer;
-      padding: 0;
+      padding: 0.2rem 0.35rem;
+      display: none;
     }
 
-    .toggle-btn:hover { color: var(--accent-hover); }
-
-    .loading {
-      text-align: center;
-      padding: 3rem;
-      color: var(--dim);
+    .search-clear.visible {
+      display: block;
     }
 
-    .empty {
+    .archive-row {
+      padding: 1.35rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .archive-row-top {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .archive-row-body {
+      min-width: 0;
+    }
+
+    .archive-title {
+      font-size: var(--text-heading);
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text);
+      margin-bottom: 0.3rem;
+    }
+
+    .archive-excerpt {
+      font-size: var(--text-body);
+      color: var(--muted);
+      max-width: 65ch;
+      margin-bottom: 0.6rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .state-message {
+      padding: 3rem 1rem;
       text-align: center;
-      padding: 3rem;
-      color: var(--dim);
+      font-size: var(--text-body);
+      color: var(--muted);
+    }
+
+    /* Persistent bottom mini-player dock */
+    .mini-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background-color: var(--nav-bg);
+      border-top: 1px solid var(--border);
+      box-shadow: var(--dock-shadow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transform: translateY(105%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 220ms var(--ease-out), opacity 220ms var(--ease-out);
+    }
+
+    .mini-dock.visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mini-dock-inner {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: grid;
+      grid-template-columns: auto minmax(140px, 1fr) minmax(180px, 1.4fr) auto;
+      gap: 0.9rem;
+      align-items: center;
+    }
+
+    .mini-title-group {
+      min-width: 0;
+    }
+
+    .mini-title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-meta {
+      font-size: var(--text-sm);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .site-footer {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: var(--text-sm);
+      color: var(--muted);
+    }
+
+    .site-footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .site-footer a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 720px) {
+      .topbar-inner {
+        padding: 0 1rem;
+      }
+
+      .topnav {
+        gap: 0.85rem;
+      }
+
+      .page-shell {
+        padding: 1.25rem 1rem 3rem;
+      }
+
+      .masthead {
+        grid-template-columns: 88px minmax(0, 1fr);
+        gap: 1rem;
+        align-items: start;
+        padding-bottom: 1.75rem;
+      }
+
+      .masthead-cover {
+        width: 88px;
+        height: 88px;
+      }
+
+      .masthead h1 {
+        font-size: 1.75rem;
+      }
+
+      .featured-stage {
+        padding: 1.2rem;
+      }
+
+      .player-main-row {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.75rem;
+      }
+
+      .player-panel .skip-group {
+        grid-column: 1 / -1;
+        order: 3;
+      }
+
+      .player-panel .scrub-wrap {
+        grid-column: 1 / -1;
+        order: 2;
+      }
+
+      .speed-segmented {
+        justify-self: end;
+      }
+
+      body.dock-open {
+        padding-bottom: 9.5rem;
+      }
+
+      .mini-dock-inner {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        padding: 0.65rem 1rem;
+        gap: 0.65rem;
+      }
+
+      .mini-dock .skip-group {
+        grid-column: auto;
+        order: 0;
+      }
+
+      .mini-dock .scrub-wrap {
+        grid-column: 1 / -1;
+        order: 4;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="header">
-    <img src="cover.jpg" alt="Paper Podcast">
-    <h1>Paper Podcast - 科研播客</h1>
-    <p>AI 生成的科研论文解读播客，由两位动物基因组学博士主持</p>
-    <div style="display:inline-flex;gap:0.5rem;">
-      <a class="subscribe" href="https://github.com/guoyingwei6/paper-podcast" target="_blank">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-        GitHub
-      </a>
-      <a class="subscribe" href="https://guoyingwei6.github.io/paper-podcast/feed.xml" target="_blank">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="6.18" cy="17.82" r="2.18"/><path d="M4 4.44v2.83c7.03 0 12.73 5.7 12.73 12.73h2.83c0-8.59-6.97-15.56-15.56-15.56zm0 5.66v2.83c3.9 0 7.07 3.17 7.07 7.07h2.83c0-5.47-4.43-9.9-9.9-9.9z"/></svg>
-        RSS 订阅
-      </a>
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a class="brand-wordmark" href="#top">Paper Podcast</a>
+      <nav class="topnav" aria-label="主导航">
+        <a href="https://zotwatch.guoyingwei.top/" target="_blank" rel="noopener noreferrer">ZotWatch</a>
+        <a href="https://github.com/guoyingwei6/paper-podcast" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://podcast.guoyingwei.top/feed.xml" target="_blank" rel="noopener noreferrer">RSS</a>
+        <button class="theme-btn" id="themeToggle" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">
+          <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-shell" id="top">
+    <section class="masthead">
+      <img class="masthead-cover" src="cover.jpg" alt="Paper Podcast 封面" width="136" height="136">
+      <div class="masthead-content">
+        <h1>Paper Podcast 科研播客</h1>
+        <p class="masthead-desc">两位动物基因组学博士每周解读前沿文献，同步整理双语篇目与 DOI 直链。</p>
+        <div class="masthead-cta-row">
+          <button class="primary-cta" id="copyRssBtn" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6.18" cy="17.82" r="2.18"/><path d="M4 4.44v2.83c7.03 0 12.73 5.7 12.73 12.73h2.83c0-8.59-6.97-15.56-15.56-15.56zm0 5.66v2.83c3.9 0 7.07 3.17 7.07 7.07h2.83c0-5.47-4.43-9.9-9.9-9.9z"/></svg>
+            复制 RSS 订阅地址
+          </button>
+          <span class="cta-feedback" id="copyFeedback" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="featuredSection" aria-label="最新一期节目">
+      <div class="state-message" id="featuredLoading">正在加载最新播客...</div>
+    </section>
+
+    <section aria-label="往期节目归档">
+      <div class="archive-header">
+        <div class="archive-heading-group">
+          <h2>往期节目</h2>
+          <span class="archive-count" id="archiveCount"></span>
+        </div>
+        <div class="search-box">
+          <input class="search-input" id="searchInput" type="search" placeholder="搜索标题、物种、基因或期刊" aria-label="搜索往期节目">
+          <button class="search-clear" id="searchClear" type="button" aria-label="清空搜索">清空</button>
+        </div>
+      </div>
+      <div id="archiveList">
+        <div class="state-message">正在整理往期目录...</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Paper Podcast · 每周一北京时间 07:00 更新</span>
+    <span>
+      <a href="https://zotwatch.guoyingwei.top/" target="_blank" rel="noopener noreferrer">ZotWatch 阅读页</a>
+      ·
+      <a href="https://podcast.guoyingwei.top/feed.xml" target="_blank" rel="noopener noreferrer">RSS 源</a>
+    </span>
+  </footer>
+
+  <div class="mini-dock" id="miniDock" aria-hidden="true">
+    <div class="mini-dock-inner">
+      <button class="play-circle" id="miniPlayBtn" type="button" aria-label="播放或暂停"></button>
+      <div class="mini-title-group">
+        <div class="mini-title" id="miniTitle"></div>
+        <div class="mini-meta" id="miniMeta"></div>
+      </div>
+      <div class="scrub-wrap">
+        <span class="time-readout" id="miniCurrentTime">0:00</span>
+        <input class="scrub-range" id="miniScrub" type="range" min="0" max="1000" value="0" aria-label="播放进度">
+        <span class="time-readout" id="miniDuration">0:00</span>
+      </div>
+      <div class="skip-group">
+        <button class="icon-text-btn" id="miniBackBtn" type="button" title="后退 15 秒">-15s</button>
+        <button class="icon-text-btn" id="miniFwdBtn" type="button" title="快进 30 秒">+30s</button>
+      </div>
     </div>
   </div>
 
-  <div class="container">
-    <div id="episodes" class="loading">加载中...</div>
-  </div>
-
   <script>
-    async function loadFeed() {
-      const container = document.getElementById('episodes');
-      try {
-        const resp = await fetch('feed.xml');
-        const text = await resp.text();
-        const xml = new DOMParser().parseFromString(text, 'text/xml');
-        const items = xml.querySelectorAll('item');
+    (function () {
+      const RSS_FEED_URL = 'https://podcast.guoyingwei.top/feed.xml';
+      const SCRIPT_MIN_DATE = '2026-12-07';
+      const ITUNES_NS = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
 
-        if (items.length === 0) {
-          container.classList.remove('loading');
-          container.innerHTML = '<div class="empty">暂无播客内容</div>';
+      const PLAY_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+      const PAUSE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+
+      const state = {
+        episodes: [],
+        featured: null,
+        archive: [],
+        activeIndex: 0,
+        isPlaying: false,
+        hasStartedPlayback: false,
+        playbackRate: 1,
+        searchQuery: '',
+      };
+
+      const audio = new Audio();
+      audio.preload = 'metadata';
+
+      // Sticky topbar separation
+      const topbar = document.getElementById('topbar');
+      window.addEventListener('scroll', () => {
+        topbar.classList.toggle('scrolled', window.scrollY > 12);
+      }, { passive: true });
+
+      // Theme toggle
+      const themeToggle = document.getElementById('themeToggle');
+      const iconSun = document.getElementById('themeIconSun');
+      const iconMoon = document.getElementById('themeIconMoon');
+
+      function syncThemeIcons() {
+        const isDark = document.documentElement.dataset.theme === 'dark';
+        iconSun.style.display = isDark ? 'block' : 'none';
+        iconMoon.style.display = isDark ? 'none' : 'block';
+      }
+      syncThemeIcons();
+
+      themeToggle.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('pp-theme', next); } catch (e) {}
+        syncThemeIcons();
+      });
+
+      // Copy RSS CTA
+      const copyRssBtn = document.getElementById('copyRssBtn');
+      const copyFeedback = document.getElementById('copyFeedback');
+      let feedbackTimer = null;
+
+      copyRssBtn.addEventListener('click', async () => {
+        let copied = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(RSS_FEED_URL);
+            copied = true;
+          }
+        } catch (e) {}
+
+        if (!copied) {
+          const tmp = document.createElement('input');
+          tmp.value = RSS_FEED_URL;
+          document.body.appendChild(tmp);
+          tmp.select();
+          try { copied = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(tmp);
+        }
+
+        copyFeedback.textContent = copied ? '已复制 RSS 链接' : RSS_FEED_URL;
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(() => { copyFeedback.textContent = ''; }, 3200);
+      });
+
+      function safeHttpUrl(raw) {
+        if (!raw) return '';
+        try {
+          const u = new URL(raw, window.location.href);
+          if (u.protocol === 'http:' || u.protocol === 'https:') {
+            return u.href;
+          }
+        } catch (e) {}
+        return '';
+      }
+
+      function deriveScriptUrl(audioUrl, dateIso) {
+        if (!audioUrl || !dateIso || dateIso < SCRIPT_MIN_DATE) return '';
+        const replaced = audioUrl.replace(/\/podcast-(\d{4}-\d{2}-\d{2})\.mp3$/i, '/script-$1.txt');
+        return replaced !== audioUrl ? safeHttpUrl(replaced) : '';
+      }
+
+      function extractIsoDate(title, guid, pubDate) {
+        const mTitle = (title || '').match(/(\d{4}-\d{2}-\d{2})/);
+        if (mTitle) return mTitle[1];
+        const mGuid = (guid || '').match(/(\d{4}-\d{2}-\d{2})/);
+        if (mGuid) return mGuid[1];
+        if (pubDate) {
+          const d = new Date(pubDate);
+          if (!Number.isNaN(d.getTime())) {
+            return d.toISOString().slice(0, 10);
+          }
+        }
+        return '';
+      }
+
+      function formatDisplayDate(pubDate, isoDate) {
+        if (isoDate) {
+          const parts = isoDate.split('-');
+          if (parts.length === 3) {
+            return parts[0] + '年' + Number(parts[1]) + '月' + Number(parts[2]) + '日';
+          }
+        }
+        if (pubDate) {
+          const d = new Date(pubDate);
+          if (!Number.isNaN(d.getTime())) {
+            return d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+          }
+        }
+        return '';
+      }
+
+      function formatSeconds(secs) {
+        if (!Number.isFinite(secs) || secs < 0) return '0:00';
+        const total = Math.floor(secs);
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        if (h > 0) {
+          return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
+        return m + ':' + String(s).padStart(2, '0');
+      }
+
+      function parseDurationSeconds(durStr) {
+        if (!durStr) return 0;
+        const parts = durStr.trim().split(':').map(Number);
+        if (parts.some(Number.isNaN)) return 0;
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+        return parts[0] || 0;
+      }
+
+      function parseDescription(raw) {
+        const text = (raw || '').replace(/\r\n/g, '\n').trim();
+        const marker = '本期讨论文章：';
+        const markerIdx = text.indexOf(marker);
+        let highlights = '';
+        let listBody = '';
+
+        if (markerIdx !== -1) {
+          highlights = text.slice(0, markerIdx).trim();
+          listBody = text.slice(markerIdx + marker.length).trim();
+        } else {
+          highlights = text;
+        }
+
+        const articles = [];
+        if (listBody) {
+          const blocks = listBody.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+          const isBulletList = blocks.length === 1 && blocks[0].split('\n').every((l) => l.trim().startsWith('- '));
+
+          if (isBulletList) {
+            blocks[0].split('\n').forEach((line) => {
+              const title = line.trim().replace(/^-+\s*/, '');
+              if (title) {
+                articles.push({ meta: '', primaryTitle: title, secondaryTitle: '', doiUrl: '' });
+              }
+            });
+          } else {
+            blocks.forEach((block) => {
+              const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+              if (!lines.length) return;
+
+              let doiUrl = '';
+              if (/^https?:\/\//i.test(lines[lines.length - 1])) {
+                doiUrl = safeHttpUrl(lines.pop().replace(/[.,;)]+$/, ''));
+              }
+
+              let meta = '';
+              if (lines.length >= 2 && /,\s*\d{4}-\d{2}-\d{2}$/.test(lines[0])) {
+                meta = lines.shift();
+              }
+
+              let primaryTitle = '';
+              let secondaryTitle = '';
+              if (lines.length >= 2) {
+                const last = lines[lines.length - 1];
+                const prev = lines.slice(0, -1).join(' ');
+                if (/[\u4e00-\u9fff]/.test(last) && !/[\u4e00-\u9fff]/.test(prev)) {
+                  primaryTitle = last;
+                  secondaryTitle = prev;
+                } else {
+                  primaryTitle = lines[0];
+                  secondaryTitle = lines.slice(1).join(' ');
+                }
+              } else if (lines.length === 1) {
+                primaryTitle = lines[0];
+              }
+
+              if (primaryTitle || doiUrl) {
+                articles.push({ meta, primaryTitle, secondaryTitle, doiUrl });
+              }
+            });
+          }
+        }
+
+        return { highlights, articles };
+      }
+
+      function buildArticleDrawer(articles, expanded) {
+        const drawer = document.createElement('div');
+        drawer.className = 'article-drawer' + (expanded ? ' open' : '');
+
+        const heading = document.createElement('div');
+        heading.className = 'article-drawer-title';
+        heading.textContent = '本期讨论文献（' + articles.length + ' 篇）';
+        drawer.appendChild(heading);
+
+        const list = document.createElement('ul');
+        list.className = 'paper-list';
+
+        articles.forEach((art, idx) => {
+          const li = document.createElement('li');
+          li.className = 'paper-item';
+
+          if (art.meta) {
+            const metaEl = document.createElement('div');
+            metaEl.className = 'paper-meta';
+            metaEl.textContent = (idx + 1) + '. ' + art.meta.replace(/,\s*/, ' · ');
+            li.appendChild(metaEl);
+          }
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'paper-primary';
+          titleEl.textContent = art.meta ? art.primaryTitle : (idx + 1) + '. ' + art.primaryTitle;
+          li.appendChild(titleEl);
+
+          if (art.secondaryTitle) {
+            const secEl = document.createElement('div');
+            secEl.className = 'paper-secondary';
+            secEl.textContent = art.secondaryTitle;
+            li.appendChild(secEl);
+          }
+
+          if (art.doiUrl) {
+            const link = document.createElement('a');
+            link.className = 'paper-doi';
+            link.href = art.doiUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = art.doiUrl;
+            li.appendChild(link);
+          }
+
+          list.appendChild(li);
+        });
+
+        drawer.appendChild(list);
+        return drawer;
+      }
+
+      function buildMetaText(ep) {
+        const parts = [];
+        if (ep.displayDate) parts.push(ep.displayDate);
+        if (ep.durationLabel) parts.push(ep.durationLabel);
+        if (ep.articles.length) parts.push(ep.articles.length + ' 篇文献');
+        return parts.join(' · ');
+      }
+
+      function setEpisodeAudio(epIndex, autoPlay) {
+        const ep = state.episodes[epIndex];
+        if (!ep || !ep.audioUrl) return;
+
+        const isSame = state.activeIndex === epIndex && audio.src === ep.audioUrl;
+        if (!isSame) {
+          state.activeIndex = epIndex;
+          audio.src = ep.audioUrl;
+          audio.playbackRate = state.playbackRate;
+        }
+
+        if (autoPlay) {
+          state.hasStartedPlayback = true;
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {});
+          }
+        }
+        syncPlayerUI();
+      }
+
+      function togglePlayEpisode(epIndex) {
+        if (state.activeIndex === epIndex && audio.src === state.episodes[epIndex].audioUrl) {
+          if (audio.paused) {
+            state.hasStartedPlayback = true;
+            const p = audio.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } else {
+            audio.pause();
+          }
+          syncPlayerUI();
+          return;
+        }
+        setEpisodeAudio(epIndex, true);
+      }
+
+      function renderFeatured(ep) {
+        const section = document.getElementById('featuredSection');
+        section.textContent = '';
+
+        const stage = document.createElement('article');
+        stage.className = 'featured-stage';
+
+        const meta = document.createElement('div');
+        meta.className = 'meta-line';
+        meta.id = 'featuredMetaLine';
+        meta.textContent = buildMetaText(ep);
+        stage.appendChild(meta);
+
+        const title = document.createElement('h2');
+        title.className = 'featured-title';
+        title.textContent = ep.title;
+        stage.appendChild(title);
+
+        if (ep.highlights) {
+          const prose = document.createElement('p');
+          prose.className = 'highlights-prose';
+          prose.textContent = ep.highlights;
+          stage.appendChild(prose);
+        }
+
+        // Integrated player panel
+        const player = document.createElement('div');
+        player.className = 'player-panel';
+
+        const mainRow = document.createElement('div');
+        mainRow.className = 'player-main-row';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'play-circle';
+        playBtn.id = 'featuredPlayBtn';
+        playBtn.setAttribute('aria-label', '播放或暂停最新一期');
+        playBtn.innerHTML = PLAY_ICON;
+        playBtn.addEventListener('click', () => togglePlayEpisode(0));
+
+        const skipGroup = document.createElement('div');
+        skipGroup.className = 'skip-group';
+
+        const backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'icon-text-btn';
+        backBtn.textContent = '-15s';
+        backBtn.title = '后退 15 秒';
+        backBtn.addEventListener('click', () => {
+          if (state.activeIndex !== 0) setEpisodeAudio(0, true);
+          audio.currentTime = Math.max(0, audio.currentTime - 15);
+        });
+
+        const fwdBtn = document.createElement('button');
+        fwdBtn.type = 'button';
+        fwdBtn.className = 'icon-text-btn';
+        fwdBtn.textContent = '+30s';
+        fwdBtn.title = '快进 30 秒';
+        fwdBtn.addEventListener('click', () => {
+          if (state.activeIndex !== 0) setEpisodeAudio(0, true);
+          const dur = Number.isFinite(audio.duration) ? audio.duration : (audio.currentTime + 30);
+          audio.currentTime = Math.min(dur, audio.currentTime + 30);
+        });
+
+        skipGroup.append(backBtn, fwdBtn);
+
+        const scrubWrap = document.createElement('div');
+        scrubWrap.className = 'scrub-wrap';
+
+        const curEl = document.createElement('span');
+        curEl.className = 'time-readout';
+        curEl.id = 'featuredCurTime';
+        curEl.textContent = '0:00';
+
+        const scrub = document.createElement('input');
+        scrub.type = 'range';
+        scrub.className = 'scrub-range';
+        scrub.id = 'featuredScrub';
+        scrub.min = '0';
+        scrub.max = '1000';
+        scrub.value = '0';
+        scrub.setAttribute('aria-label', '播放进度条');
+        scrub.addEventListener('input', () => {
+          if (state.activeIndex !== 0) setEpisodeAudio(0, false);
+          if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            audio.currentTime = (Number(scrub.value) / 1000) * audio.duration;
+          }
+        });
+
+        const durEl = document.createElement('span');
+        durEl.className = 'time-readout';
+        durEl.id = 'featuredDurTime';
+        durEl.textContent = ep.durationLabel || '0:00';
+
+        scrubWrap.append(curEl, scrub, durEl);
+
+        const speedBox = document.createElement('div');
+        speedBox.className = 'speed-segmented';
+        speedBox.setAttribute('role', 'radiogroup');
+        speedBox.setAttribute('aria-label', '播放倍速');
+        [1, 1.25, 1.5, 2].forEach((rate) => {
+          const id = 'speed-' + String(rate).replace('.', '_');
+          const input = document.createElement('input');
+          input.type = 'radio';
+          input.name = 'playback-speed';
+          input.id = id;
+          input.value = String(rate);
+          input.checked = rate === state.playbackRate;
+          input.addEventListener('change', () => {
+            state.playbackRate = rate;
+            audio.playbackRate = rate;
+          });
+          const label = document.createElement('label');
+          label.setAttribute('for', id);
+          label.textContent = rate + '×';
+          speedBox.append(input, label);
+        });
+
+        mainRow.append(playBtn, skipGroup, scrubWrap, speedBox);
+        player.appendChild(mainRow);
+        stage.appendChild(player);
+
+        const footerActions = document.createElement('div');
+        footerActions.className = 'player-footer-actions';
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'toggle-link';
+        toggleBtn.textContent = ep.articles.length ? '展开文献目录（' + ep.articles.length + ' 篇）' : '暂无目录';
+
+        const utilityLinks = document.createElement('div');
+        utilityLinks.className = 'utility-links';
+
+        if (ep.audioUrl) {
+          const dlLink = document.createElement('a');
+          dlLink.className = 'text-link';
+          dlLink.href = ep.audioUrl;
+          dlLink.target = '_blank';
+          dlLink.rel = 'noopener noreferrer';
+          dlLink.textContent = '下载音频';
+          utilityLinks.appendChild(dlLink);
+        }
+
+        if (ep.scriptUrl) {
+          const scriptLink = document.createElement('a');
+          scriptLink.className = 'text-link';
+          scriptLink.href = ep.scriptUrl;
+          scriptLink.target = '_blank';
+          scriptLink.rel = 'noopener noreferrer';
+          scriptLink.textContent = '查看文字稿';
+          utilityLinks.appendChild(scriptLink);
+        }
+
+        footerActions.append(toggleBtn, utilityLinks);
+        stage.appendChild(footerActions);
+
+        if (ep.articles.length) {
+          const drawer = buildArticleDrawer(ep.articles, false);
+          toggleBtn.addEventListener('click', () => {
+            const isOpen = drawer.classList.toggle('open');
+            toggleBtn.textContent = (isOpen ? '收起文献目录（' : '展开文献目录（') + ep.articles.length + ' 篇）';
+          });
+          stage.appendChild(drawer);
+        } else {
+          toggleBtn.disabled = true;
+        }
+
+        section.appendChild(stage);
+      }
+
+      function renderArchive() {
+        const listContainer = document.getElementById('archiveList');
+        const countEl = document.getElementById('archiveCount');
+        const q = state.searchQuery.trim().toLowerCase();
+
+        const filtered = state.episodes.slice(1).filter((ep) => {
+          if (!q) return true;
+          return ep.searchBlob.includes(q);
+        });
+
+        countEl.textContent = q
+          ? '匹配 ' + filtered.length + ' 期（共 ' + Math.max(0, state.episodes.length - 1) + ' 期往期）'
+          : '共 ' + state.episodes.length + ' 期节目';
+
+        listContainer.textContent = '';
+        if (!filtered.length) {
+          const empty = document.createElement('div');
+          empty.className = 'state-message';
+          empty.textContent = q ? '没有找到与 “' + state.searchQuery.trim() + '” 相关的往期节目' : '暂无更多往期节目';
+          listContainer.appendChild(empty);
           return;
         }
 
-        container.innerHTML = '';
-        container.classList.remove('loading');
+        filtered.forEach((ep) => {
+          const row = document.createElement('article');
+          row.className = 'archive-row';
 
-        // 按日期倒序，最新的在最上面
-        const sorted = [...items].sort((a, b) => {
-          const da = new Date(a.querySelector('pubDate')?.textContent || 0);
-          const db = new Date(b.querySelector('pubDate')?.textContent || 0);
-          return db - da;
-        });
+          const top = document.createElement('div');
+          top.className = 'archive-row-top';
 
-        sorted.forEach((item) => {
-          const title = item.querySelector('title')?.textContent || '';
-          const desc = item.querySelector('description')?.textContent || '';
-          const audioUrl = item.querySelector('enclosure')?.getAttribute('url') || '';
-          const pubDate = item.querySelector('pubDate')?.textContent || '';
-          // feed 中已有 itunes:duration，优先使用，避免额外加载音频元数据
-          const durationTag = item.getElementsByTagName('itunes:duration')[0];
-          const feedDuration = durationTag?.textContent?.trim() || '';
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'play-circle secondary';
+          playBtn.dataset.epIndex = String(ep.globalIndex);
+          playBtn.setAttribute('aria-label', '播放 ' + ep.title);
+          playBtn.innerHTML = PLAY_ICON;
+          playBtn.addEventListener('click', () => togglePlayEpisode(ep.globalIndex));
 
-          const date = pubDate ? new Date(pubDate).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+          const body = document.createElement('div');
+          body.className = 'archive-row-body';
 
-          const el = document.createElement('div');
-          el.className = 'episode';
+          const meta = document.createElement('div');
+          meta.className = 'meta-line';
+          meta.textContent = buildMetaText(ep);
 
-          const dateEl = document.createElement('div');
-          dateEl.className = 'episode-date';
-          dateEl.textContent = date;
+          const title = document.createElement('h3');
+          title.className = 'archive-title';
+          title.textContent = ep.title;
 
-          const titleEl = document.createElement('div');
-          titleEl.className = 'episode-title';
-          titleEl.textContent = title;
+          body.append(meta, title);
 
-          const durEl = document.createElement('div');
-          durEl.className = 'episode-duration';
-          durEl.textContent = feedDuration && feedDuration !== '0:00' ? '时长 ' + feedDuration : '时长加载中...';
-
-          const audio = document.createElement('audio');
-          audio.controls = true;
-          audio.preload = feedDuration && feedDuration !== '0:00' ? 'none' : 'metadata';
-          audio.src = audioUrl;
-
-          const btn = document.createElement('button');
-          btn.className = 'toggle-btn';
-          btn.textContent = '展开详情';
-          btn.addEventListener('click', () => toggleDesc(btn));
-
-          const descEl = document.createElement('div');
-          descEl.className = 'episode-desc';
-          renderDescription(descEl, desc);
-
-          el.append(dateEl, titleEl, durEl, audio, btn, descEl);
-          container.appendChild(el);
-
-          // feed 无时长时，回退到音频元数据
-          if (!feedDuration || feedDuration === '0:00') {
-            audio.addEventListener('loadedmetadata', () => {
-              const secs = Math.floor(audio.duration);
-              const m = Math.floor(secs / 60);
-              const s = secs % 60;
-              durEl.textContent = '时长 ' + m + ':' + String(s).padStart(2, '0');
-            });
+          if (ep.highlights) {
+            const excerpt = document.createElement('p');
+            excerpt.className = 'archive-excerpt';
+            excerpt.textContent = ep.highlights;
+            body.appendChild(excerpt);
           }
+
+          const actions = document.createElement('div');
+          actions.className = 'utility-links';
+
+          let drawer = null;
+          if (ep.articles.length) {
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = 'toggle-link';
+            toggleBtn.textContent = '查看目录（' + ep.articles.length + ' 篇）';
+            drawer = buildArticleDrawer(ep.articles, Boolean(q));
+            if (q) {
+              toggleBtn.textContent = '收起目录（' + ep.articles.length + ' 篇）';
+            }
+            toggleBtn.addEventListener('click', () => {
+              const isOpen = drawer.classList.toggle('open');
+              toggleBtn.textContent = (isOpen ? '收起目录（' : '查看目录（') + ep.articles.length + ' 篇）';
+            });
+            actions.appendChild(toggleBtn);
+          }
+
+          if (ep.audioUrl) {
+            const dl = document.createElement('a');
+            dl.className = 'text-link';
+            dl.href = ep.audioUrl;
+            dl.target = '_blank';
+            dl.rel = 'noopener noreferrer';
+            dl.textContent = '下载音频';
+            actions.appendChild(dl);
+          }
+
+          if (ep.scriptUrl) {
+            const sc = document.createElement('a');
+            sc.className = 'text-link';
+            sc.href = ep.scriptUrl;
+            sc.target = '_blank';
+            sc.rel = 'noopener noreferrer';
+            sc.textContent = '查看文字稿';
+            actions.appendChild(sc);
+          }
+
+          body.appendChild(actions);
+          top.append(playBtn, body);
+          row.appendChild(top);
+          if (drawer) row.appendChild(drawer);
+          listContainer.appendChild(row);
         });
-      } catch (e) {
-        container.classList.remove('loading');
-        container.innerHTML = '<div class="empty">加载失败，请稍后重试</div>';
+
+        syncPlayerUI();
       }
-    }
 
-    function toggleDesc(btn) {
-      const desc = btn.nextElementSibling;
-      const open = desc.classList.toggle('open');
-      btn.textContent = open ? '收起详情' : '展开详情';
-    }
+      // Mini-player wiring
+      const miniDock = document.getElementById('miniDock');
+      const miniPlayBtn = document.getElementById('miniPlayBtn');
+      const miniTitle = document.getElementById('miniTitle');
+      const miniMeta = document.getElementById('miniMeta');
+      const miniCurTime = document.getElementById('miniCurrentTime');
+      const miniDurTime = document.getElementById('miniDuration');
+      const miniScrub = document.getElementById('miniScrub');
 
-    // 把描述里的 DOI/URL 渲染成可点击链接，其余部分仍按纯文本插入
-    function renderDescription(el, text) {
-      el.textContent = '';
-      const urlPattern = /https?:\/\/[^\s<>"']+/g;
-      let lastIndex = 0;
-      let match;
-      while ((match = urlPattern.exec(text)) !== null) {
-        const url = match[0].replace(/[.,;)]+$/, '');
-        if (match.index > lastIndex) {
-          el.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      miniPlayBtn.addEventListener('click', () => {
+        if (state.episodes[state.activeIndex]) {
+          togglePlayEpisode(state.activeIndex);
         }
-        const link = document.createElement('a');
-        link.href = url;
-        link.textContent = url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        el.appendChild(link);
-        lastIndex = match.index + url.length;
-      }
-      if (lastIndex < text.length) {
-        el.appendChild(document.createTextNode(text.slice(lastIndex)));
-      }
-    }
+      });
 
-    loadFeed();
+      document.getElementById('miniBackBtn').addEventListener('click', () => {
+        audio.currentTime = Math.max(0, audio.currentTime - 15);
+      });
+
+      document.getElementById('miniFwdBtn').addEventListener('click', () => {
+        const dur = Number.isFinite(audio.duration) ? audio.duration : (audio.currentTime + 30);
+        audio.currentTime = Math.min(dur, audio.currentTime + 30);
+      });
+
+      miniScrub.addEventListener('input', () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          audio.currentTime = (Number(miniScrub.value) / 1000) * audio.duration;
+        }
+      });
+
+      function syncPlayerUI() {
+        const ep = state.episodes[state.activeIndex];
+        const isPlaying = !audio.paused && Boolean(audio.src);
+
+        // Featured play button reflects episode 0 state
+        const featuredPlayBtn = document.getElementById('featuredPlayBtn');
+        if (featuredPlayBtn) {
+          const featuredPlaying = state.activeIndex === 0 && isPlaying;
+          featuredPlayBtn.innerHTML = featuredPlaying ? PAUSE_ICON : PLAY_ICON;
+        }
+
+        // Archive buttons
+        document.querySelectorAll('.archive-row .play-circle').forEach((btn) => {
+          const idx = Number(btn.dataset.epIndex);
+          const active = idx === state.activeIndex;
+          const playingThis = active && isPlaying;
+          btn.innerHTML = playingThis ? PAUSE_ICON : PLAY_ICON;
+          btn.classList.toggle('is-active', active && state.hasStartedPlayback);
+        });
+
+        // Mini dock visibility
+        if (ep && state.hasStartedPlayback) {
+          miniDock.classList.add('visible');
+          miniDock.setAttribute('aria-hidden', 'false');
+          document.body.classList.add('dock-open');
+          miniPlayBtn.innerHTML = isPlaying ? PAUSE_ICON : PLAY_ICON;
+          miniTitle.textContent = ep.title;
+          miniMeta.textContent = ep.displayDate + (ep.durationLabel ? ' · ' + ep.durationLabel : '');
+        }
+
+        syncTimeDisplay();
+      }
+
+      function syncTimeDisplay() {
+        const current = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+        const activeEp = state.episodes[state.activeIndex];
+        const fallbackDur = activeEp ? parseDurationSeconds(activeEp.durationLabel) : 0;
+        const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallbackDur;
+
+        miniCurTime.textContent = formatSeconds(current);
+        miniDurTime.textContent = formatSeconds(duration);
+
+        const ratio = duration > 0 ? Math.min(1000, Math.max(0, Math.round((current / duration) * 1000))) : 0;
+        miniScrub.value = String(ratio);
+
+        const fCur = document.getElementById('featuredCurTime');
+        const fDur = document.getElementById('featuredDurTime');
+        const fScrub = document.getElementById('featuredScrub');
+        if (fCur && fDur && fScrub) {
+          if (state.activeIndex === 0) {
+            fCur.textContent = formatSeconds(current);
+            fDur.textContent = formatSeconds(duration);
+            fScrub.value = String(ratio);
+          } else if (state.featured) {
+            fCur.textContent = '0:00';
+            fDur.textContent = state.featured.durationLabel || '0:00';
+            fScrub.value = '0';
+          }
+        }
+      }
+
+      audio.addEventListener('play', syncPlayerUI);
+      audio.addEventListener('pause', syncPlayerUI);
+      audio.addEventListener('ended', syncPlayerUI);
+      audio.addEventListener('timeupdate', syncTimeDisplay);
+      audio.addEventListener('loadedmetadata', syncTimeDisplay);
+
+      // Search box handlers
+      const searchInput = document.getElementById('searchInput');
+      const searchClear = document.getElementById('searchClear');
+
+      searchInput.addEventListener('input', () => {
+        state.searchQuery = searchInput.value;
+        searchClear.classList.toggle('visible', Boolean(searchInput.value.trim()));
+        renderArchive();
+      });
+
+      searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        searchClear.classList.remove('visible');
+        renderArchive();
+        searchInput.focus();
+      });
+
+      async function loadFeed() {
+        const featuredSection = document.getElementById('featuredSection');
+        const archiveList = document.getElementById('archiveList');
+
+        try {
+          const resp = await fetch('feed.xml');
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const text = await resp.text();
+          const xml = new DOMParser().parseFromString(text, 'text/xml');
+          const items = [...xml.querySelectorAll('item')];
+
+          if (!items.length) {
+            featuredSection.innerHTML = '<div class="state-message">暂无播客内容</div>';
+            archiveList.textContent = '';
+            return;
+          }
+
+          items.sort((a, b) => {
+            const da = new Date(a.querySelector('pubDate')?.textContent || 0);
+            const db = new Date(b.querySelector('pubDate')?.textContent || 0);
+            return db - da;
+          });
+
+          state.episodes = items.map((item, idx) => {
+            const title = (item.querySelector('title')?.textContent || '').trim();
+            const guid = (item.querySelector('guid')?.textContent || '').trim();
+            const pubDate = (item.querySelector('pubDate')?.textContent || '').trim();
+            const rawAudio = item.querySelector('enclosure')?.getAttribute('url') || '';
+            const audioUrl = safeHttpUrl(rawAudio);
+            const durTag = item.getElementsByTagName('itunes:duration')[0]
+              || item.getElementsByTagNameNS(ITUNES_NS, 'duration')[0];
+            const rawDur = (durTag?.textContent || '').trim();
+            const durationLabel = rawDur && rawDur !== '0:00' ? rawDur : '';
+            const isoDate = extractIsoDate(title, guid, pubDate);
+            const displayDate = formatDisplayDate(pubDate, isoDate);
+            const rawDesc = item.querySelector('description')?.textContent || '';
+            const parsed = parseDescription(rawDesc);
+            const scriptUrl = deriveScriptUrl(audioUrl, isoDate);
+
+            return {
+              globalIndex: idx,
+              title,
+              isoDate,
+              displayDate,
+              durationLabel,
+              audioUrl,
+              scriptUrl,
+              highlights: parsed.highlights,
+              articles: parsed.articles,
+              searchBlob: (title + ' ' + displayDate + ' ' + rawDesc).toLowerCase(),
+            };
+          });
+
+          state.featured = state.episodes[0];
+          state.activeIndex = 0;
+          if (state.featured.audioUrl) {
+            audio.src = state.featured.audioUrl;
+          }
+
+          renderFeatured(state.featured);
+          renderArchive();
+          syncPlayerUI();
+        } catch (err) {
+          featuredSection.innerHTML = '<div class="state-message">播客目录加载失败，请稍后刷新重试</div>';
+          archiveList.textContent = '';
+        }
+      }
+
+      loadFeed();
+    })();
   </script>
 </body>
 </html>
