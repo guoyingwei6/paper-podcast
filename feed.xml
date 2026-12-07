@@ -2851,5 +2851,117 @@ https://doi.org/10.1126/science.aeb9095</description>
       <itunes:author>Paper Podcast</itunes:author>
       <itunes:explicit>false</itunes:explicit>
     </item>
+    <item>
+      <title>科研播客 - 2026-12-07</title>
+      <description>本期播客主要探讨了人类与动植物基因组学、分子育种以及生物信息学领域的最新研究进展。核心内容涵盖了利用群体基因组学解析人类与家畜的演化历史、通过全基因组关联分析和多组学技术挖掘重要经济与健康性状的候选基因，以及开发改进单细胞数据整合与育种管理的计算生物学方法。
+
+本期讨论文章：
+
+genetics, 2026-12-07
+Population-scale human genome assemblies reveal haplotype structure and natural selection at structurally complex loci
+人群规模的人类基因组组装揭示了结构复杂位点上的单倍体结构与自然选择
+https://doi.org/10.64898/2026.12.02.769845
+
+Animals, 2026-12-07
+Genetic Variation and In Silico Functional Characterization of the MSTN Gene in Some Sheep Breeds
+部分绵羊品种MSTN基因的遗传变异及其计算机模拟功能表征
+https://doi.org/10.3390/ani16233859
+
+genomics, 2026-12-07
+Predicting inbreeding tolerance reveals opportunities for accelerated diploid hybrid potato breeding
+预测近交耐受性为加速二倍体杂交马铃薯育种提供了机遇
+https://doi.org/10.64898/2026.11.26.769551
+
+Animals, 2026-12-07
+Integrated Targeted Lipidomics and Transcriptomics Analysis Revealed Lipid Compositional Differences and Associated Molecular Signatures Between Breast and Leg Muscles of Wahui Pigeons
+整合靶向脂质组学与转录组学分析揭示了瓦灰鸽胸肌与腿肌之间的脂质组成差异及相关分子特征
+https://doi.org/10.3390/ani16233838
+
+bioinformatics, 2026-12-07
+Breedbase 2.0 - expanding the functionality for traditional breeding and transgenics
+Breedbase 2.0 - 扩展传统育种与转基因技术的功能
+https://doi.org/10.64898/2026.09.28.755108
+
+BMC Genomics, 2026-12-07
+From SNP associations to wild-type function: dissecting the regulatory role of IFNAR2 in wool traits of Subo Merino sheep
+从SNP关联到野生型功能：解析IFNAR2对苏波美利奴羊羊毛性状的调控作用
+https://doi.org/10.1186/s12864-026-13650-6
+
+Animals, 2026-12-06
+Genomic Landscape and Selective Sweeps in Huanghuai Sheep: Deciphering the Genetic Basis of Breed Formation Derived from Dorper and Small-Tailed Han Sheep
+黄淮绵羊的基因组图谱与选择性清除：解析源自多普羊和小尾寒羊的品种形成的遗传基础
+https://doi.org/10.3390/ani16233853
+
+Genome Research, 2026-12-06
+Geometry-aware deep learning for single-cell batch correction via explicit disentanglement and optimal transport
+通过显式解耦与最优传输实现单细胞批次校正的几何感知深度学习
+https://doi.org/10.1101/gr.282012.126
+
+Nature Communications, 2026-12-06
+Genome-wide analyses identify 240 novel loci for mosaic Y chromosome loss in the Million Veteran Program
+全基因组分析在“百万退伍军人计划”中鉴定出240个与嵌合性Y染色体缺失相关的全新基因座
+https://doi.org/10.1038/s41467-026-79691-3
+
+evolutionary biology, 2026-12-06
+The demographic cost of dietary specialization
+饮食专业化的种群成本
+https://doi.org/10.64898/2026.12.03.771053
+
+BMC Genomics, 2026-12-06
+Assessing different inbreeding coefficient estimators across eleven purebred and admixed Australian beef cattle breeds
+评估十一类纯种及混血澳大利亚肉牛品种中的不同近交系数估算方法
+https://doi.org/10.1186/s12864-026-13613-x
+
+Nature, 2026-12-06
+The dynamic genomic prehistory of glacial western Europe
+冰川时期西欧动态的基因组史前史
+https://doi.org/10.1038/s41586-026-11193-0
+
+genomics, 2026-12-06
+exploreSE: interactive exploration of RNA-Seq data in the context of human genetic evidence
+exploreSE：结合人类遗传证据对RNA-Seq数据进行交互式探索
+https://doi.org/10.64898/2026.11.25.769159
+
+Molecular Biology and Evolution, 2026-12-06
+An Allele-Specific Expression Atlas across Ancestries and Tissues Provides New Insights into Adaptive Evolution of Cattle
+涵盖多种祖先谱系与组织的等位基因特异性表达图谱为牛适应性进化研究提供了新见解
+https://doi.org/10.1093/molbev/msag294
+
+bioinformatics, 2026-12-06
+TCGA Expression Explorer: A three-generation comparison of TCGA RNA-seq reveals pipeline-dependent loss of genes without unique exonic sequence
+TCGA表达量探索器：对TCGA RNA-seq的三代比较揭示了因测序流程依赖而导致的无独特外显子序列基因的丢失
+https://doi.org/10.64898/2026.11.25.769128
+
+Science, 2026-12-06
+Genomic insights into population dynamics at the agropastoral crossroads of East Eurasia
+东亚农牧交错带人口动态的基因组学洞察
+https://doi.org/10.1126/science.aeb5120
+
+Animals, 2026-12-06
+Genome-Wide Association Study Reveals Candidate Genes Associated with Production Performance in Shenhong Pheasant
+全基因组关联研究揭示与神红雉生产性能相关的候选基因
+https://doi.org/10.3390/ani16233883
+
+PLOS Genetics, 2026-12-06
+Identifying genetic regulations on immune cell type proportions and their impacts on autoimmune diseases
+鉴定免疫细胞类型比例的遗传调控及其对自身免疫性疾病的影响
+https://doi.org/10.1371/journal.pgen.1012072
+
+PLOS One, 2026-12-06
+A two-stage ensemble learning method using multispectral texture features for monitoring sugarcane disease severity
+一种利用多光谱纹理特征监测甘蔗病害严重程度的两阶段集成学习方法
+https://doi.org/10.1371/journal.pone.0362691
+
+evolutionary biology, 2026-12-06
+Technical artifacts cause false signatures of genomic erosion in a biodiversity hotspot
+技术伪影导致生物多样性热点区域出现基因组退化的假象
+https://doi.org/10.64898/2026.12.02.770552</description>
+      <enclosure url="https://github.com/guoyingwei6/paper-podcast/releases/download/v2026-12-07/podcast-2026-12-07.mp3" length="10436732" type="audio/mpeg" />
+      <guid isPermaLink="false">podcast-2026-12-07</guid>
+      <pubDate>Mon, 07 Dec 2026 00:00:00 +0800</pubDate>
+      <itunes:duration>27:20</itunes:duration>
+      <itunes:author>Paper Podcast</itunes:author>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
   </channel>
 </rss>
