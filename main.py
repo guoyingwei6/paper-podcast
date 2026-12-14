@@ -114,6 +114,9 @@ def main():
         sys.exit(1)
 
     today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
+    if args.publish and not args.overwrite_today and feed_generator.has_episode(today):
+        print(f"今天 ({today}) 播客已发布，跳过重复生成（如需覆盖请使用 --overwrite-today）")
+        sys.exit(0)
     output_path = os.path.join(args.output, f"podcast-{today}.mp3")
     script_path = os.path.join(args.output, f"script-{today}.txt")
     temp_dir = os.path.join(args.output, "temp_audio")

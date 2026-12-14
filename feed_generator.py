@@ -159,6 +159,16 @@ def _add_item(channel, episode_date, mp3_path, articles, highlights=""):
     ET.SubElement(item, f"{{{ITUNES_NS}}}explicit").text = "false"
 
 
+def has_episode(episode_date, feed_path=None):
+    """Return True if the RSS feed already contains podcast-{episode_date}."""
+    path = feed_path or FEED_PATH
+    if not os.path.exists(path):
+        return False
+    tree = ET.parse(path)
+    guid_text = f"podcast-{episode_date}"
+    return any(guid.text == guid_text for guid in tree.findall("./channel/item/guid"))
+
+
 def update_feed(episode_date, mp3_path, articles, highlights="", overwrite=False):
     """Update or create the RSS feed with a new episode.
 

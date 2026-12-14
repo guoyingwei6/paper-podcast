@@ -1,15 +1,17 @@
 name: Daily Podcast
 
 on:
-  schedule:
-    # 每周一北京时间 7:00（UTC 周日 23:00）
-    - cron: '0 23 * * 0'
-  workflow_dispatch: # 支持手动触发
+  # 由 ZotWatch2 每周一运行完成后通过 workflow_dispatch 自动触发，亦支持手动触发
+  workflow_dispatch:
     inputs:
       overwrite_today:
         description: '覆盖重建当天已发布的播客与脚本'
         type: boolean
         default: false
+
+concurrency:
+  group: paper-podcast-daily
+  cancel-in-progress: false
 
 permissions:
   contents: write
