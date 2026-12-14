@@ -2967,5 +2967,117 @@ https://doi.org/10.64898/2026.12.02.770552</description>
       <itunes:author>Paper Podcast</itunes:author>
       <itunes:explicit>false</itunes:explicit>
     </item>
+    <item>
+      <title>科研播客 - 2026-12-14</title>
+      <description>本期节目聚焦家畜与作物基因组学的前沿研究：从克什米尔绒山羊毛囊周期中转座元件的调控作用、山羊多组织转录组图谱，到中国本土鸭的驯化选择与高邮鸭体型性状定位、家鸭结构变异溯源标记，再到冬小麦等位基因时序变化辅助育种和鸭产蛋性状功能网络。同时介绍方法学进展，包括小鼠与人类T2T泛基因组图参考对定相与基因型推断的改进、泛基因组变异检测流程PanVariants，以及白尾鹿慢性消耗病基因组预测中亲缘混杂问题的警示。此外还涵盖鱼类内分泌工程缩短世代间隔、青藏高原绵羊拷贝数变异与气候适应、骆驼免疫泛基因组与骆驼痘抗性、菲律宾蛤仔赖氨酸含量调控机制，以及古DNA揭示的更新世低地牦牛分类和阿尔卑斯羱羊灭绝与再定居历史。
+
+本期讨论文章：
+
+Journal of Animal Science, 2026-12-11
+Phase-Specific Expression and Regulatory Potential of Transposable Elements in the Cashmere Goat (Capra hircus) Hair Follicle Cycle
+可移动元件在克什米尔山羊（Capra hircus）毛囊周期中的阶段特异性表达与调控潜力
+https://doi.org/10.1093/jas/skag404
+
+Poultry Science, 2026-12
+Title: Comparative Population Genomics of Conservation Priorities, Domestication, And Commercial Improvement in Ducks
+标题：鸭类保护优先级、驯化及商业改良的比较群体基因组学研究
+https://doi.org/10.1016/j.psj.2026.108248
+
+GigaScience, 2026-12-12
+PanVariants: Best Practice for Pangenome-based Variant Calling Pipeline and Framework
+PanVariants：基于泛基因组的变异检测流程与框架最佳实践
+https://doi.org/10.1093/gigascience/giag105
+
+G3: Genes, Genomes, Genetics, 2026-12-12
+Confounding of relatedness and exposure invalidates current polygenic genomic predictions for chronic wasting disease in white-tailed deer
+亲缘关系与暴露因素的混杂使当前针对白尾鹿慢性消耗病的多基因基因组预测失效
+https://doi.org/10.1093/g3journal/jkag349
+
+G3: Genes, Genomes, Genetics, 2026-12-11
+Temporal changes in allele frequency facilitate detection of adaptive variants in winter wheat (Triticum aestivum L.) breeding programs
+等位基因频率的时序变化有助于冬小麦（Triticum aestivum L.）育种项目中适应性变异的检测
+https://doi.org/10.1093/g3journal/jkag341
+
+British Poultry Science, 2026-12-11
+Integrated network analysis of QTL-derived candidate genes reveals trait-specific functional modules underlying egg production traits in chickens
+基于QTL候选基因的综合网络分析揭示了鸡产蛋性状相关的特异性功能模块
+https://doi.org/10.1080/00071668.2026.2763532
+
+iMetaOmics., 2026-12-10
+A multi‐tissue transcriptomic atlas identifies candidate regulatory programs for complex traits in goat
+多组织转录组图谱鉴定了山羊复杂性状候选调控程序
+https://doi.org/10.1002/imo2.70160
+
+Nature Communications, 2026-12-10
+Migratory connectivity and ecological distinctiveness shape local adaptation to nonbreeding environments in migratory birds
+迁徙连通性与生态独特性塑造了候鸟在非繁殖环境中的局部适应
+https://doi.org/10.1038/s41467-026-80617-2
+
+Nature Genetics, 2026-11-23
+A draft mouse pangenome graph reference
+小鼠泛基因组图参考草图
+https://doi.org/10.1038/s41588-026-02842-1
+
+Science Advances, 2026-12-11
+Endocrine engineering generates superprecocious surrogate recipients for rapid generation turnover
+内分泌工程技术可培育出超早熟代孕受体，以实现快速种群更替。
+https://doi.org/10.1126/sciadv.aek4466
+
+Nature Genetics, 2026-12-03
+A T2T-CHM13 recombination map and globally diverse haplotype reference panel improve phasing and imputation
+T2T-CHM13重组图谱与全球多样化的单倍型参考面板可提升相位解析与基因型推断效果
+https://doi.org/10.1038/s41588-026-02860-z
+
+bioRxiv (Cold Spring Harbor Laboratory), 2026-11-25
+Ancient DNA resolves the taxonomic status and functional characteristics of the Pleistocene lowland yak (Bos baikalensis)
+古DNA揭示了更新世低地牦牛（Bos baikalensis）的分类地位与功能特征
+https://doi.org/10.64898/2026.11.23.768568
+
+evolutionary biology, 2026-10-02
+Paleogenomic time series reveal 14,000 years of extinction and recolonization in Alpine ibex
+古基因组时间序列揭示阿尔卑斯羱羊一万四千年来的灭绝与重新定居过程
+https://doi.org/10.64898/2026.09.28.755134
+
+Integrative Zoology, 2026-11-19
+Integrating Landscape Genomics and Ecological Niche Modeling to Characterize Climate‐Associated Copy Number Variation and Future Climatic Suitability in Sheep (Ovis aries) From the Qinghai–Tibetan Plateau
+整合景观基因组学与生态位模型，表征青藏高原绵羊（Ovis aries）中与气候相关的拷贝数变异及未来气候适宜性
+https://doi.org/10.1111/1749-4877.70236
+
+Poultry Science, 2027-01
+Population-scale structural variants as genetic markers for duck breed tracing
+用于鸭品种追溯的群体规模结构变异遗传标记
+https://doi.org/10.1016/j.psj.2026.108204
+
+Poultry Science, 2026-12
+Genome-Wide Association Analysis Identifies Candidate Loci and Genes for Body Size-Related Traits in Gaoyou Ducks
+全基因组关联分析鉴定高邮鸭体型相关性状的候选基因座和基因
+https://doi.org/10.1016/j.psj.2026.108235
+
+genetics, 2026-11-06
+Genomic and epigenomic relationships reveal distinct patterns of phenotypic plasticity across years in grapevine clones
+基因组与表观基因组关系揭示了葡萄藤克隆株在不同年份中表型可塑性的不同模式
+https://doi.org/10.64898/2026.11.05.764487
+
+genomics, 2026-12-05
+Dimensionality Reduction and Feature Selection can Improve Genomic Prediction in Elite Soybean Germplasm
+降维与特征选择可提升精英大豆种质资源的基因组预测能力
+https://doi.org/10.64898/2026.12.05.771249
+
+Mammalian Genome, 2026-12-05
+A camel immune pangenome graph reveals candidate genetic determinants associated with camel pox resistance
+骆驼免疫泛基因组图谱揭示了与骆驼痘抗性相关的候选遗传决定因素
+https://doi.org/10.1007/s00335-026-10293-6
+
+Aquaculture, 2027-03
+Integrated multi-omics analysis reveals the genetic architecture and regulatory mechanisms of lysine content in the clam Meretrix petechialis
+整合多组学分析揭示菲律宾蛤仔（Meretrix petechialis）赖氨酸含量的遗传架构与调控机制
+https://doi.org/10.1016/j.aquaculture.2026.744766</description>
+      <enclosure url="https://github.com/guoyingwei6/paper-podcast/releases/download/v2026-12-14/podcast-2026-12-14.mp3" length="22681004" type="audio/mpeg" />
+      <guid isPermaLink="false">podcast-2026-12-14</guid>
+      <pubDate>Mon, 14 Dec 2026 00:00:00 +0800</pubDate>
+      <itunes:duration>1:00:10</itunes:duration>
+      <itunes:author>Paper Podcast</itunes:author>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
   </channel>
 </rss>
