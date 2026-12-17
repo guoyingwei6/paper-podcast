@@ -56,6 +56,8 @@ jobs:
           FALLBACK_REQUEST_INTERVAL: '13'
           FALLBACK_ANALYSIS_BATCH_SIZE: '3'
           AUDIO_SPEED: '+10%'
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OVERWRITE_TODAY: ${{ inputs.overwrite_today }}
         run: |

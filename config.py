@@ -42,6 +42,13 @@ AUDIO_SPEED = os.getenv("AUDIO_SPEED", "+10%")
 VOICE_FEMALE = "zh-CN-XiaoxiaoNeural"
 VOICE_MALE = "zh-CN-YunyangNeural"
 
+# Azure AI Speech（配置 AZURE_SPEECH_KEY 与 AZURE_SPEECH_REGION 时作为主 TTS，失败自动回退 edge-tts）
+AZURE_SPEECH_KEY = os.getenv("AZURE_SPEECH_KEY", "").strip()
+AZURE_SPEECH_REGION = os.getenv("AZURE_SPEECH_REGION", "").strip()
+AZURE_VOICE_FEMALE = os.getenv("AZURE_VOICE_FEMALE", "zh-CN-Xiaochen:DragonHDLatestNeural").strip()
+AZURE_VOICE_MALE = os.getenv("AZURE_VOICE_MALE", "zh-CN-Yunfan:DragonHDLatestNeural").strip()
+AZURE_OUTPUT_FORMAT = os.getenv("AZURE_OUTPUT_FORMAT", "audio-24khz-96kbitrate-mono-mp3").strip()
+
 # 输出目录
 OUTPUT_DIR = os.getenv("OUTPUT_DIR", "output")
 
