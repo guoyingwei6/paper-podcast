@@ -169,6 +169,55 @@ def has_episode(episode_date, feed_path=None):
     return any(guid.text == guid_text for guid in tree.findall("./channel/item/guid"))
 
 
+def update_episode_audio(episode_date, mp3_path, feed_path=None):
+    """Update enclosure length and itunes:duration in-place for an existing episode."""
+    ET.register_namespace("itunes", ITUNES_NS)
+    ET.register_namespace("content", "http://purl.org/rss/1.0/modules/content/")
+
+    path = feed_path or FEED_PATH
+    if not os.path.exists(path):
+        raise FileNotFoundError(path)
+
+    tree = ET.parse(path)
+    rss = tree.getroot()
+    channel = rss.find("channel")
+    if channel is None:
+        raise ValueError(f"Invalid RSS feed (missing channel): {path}")
+
+    guid_text = f"podcast-{episode_date}"
+    target_item = None
+    for item in channel.findall("item"):
+        guid = item.find("guid")
+        if guid is not None and guid.text == guid_text:
+            target_item = item
+            break
+    if target_item is None:
+        raise ValueError(f"Episode {episode_date} not found in {path}")
+
+    filename = os.path.basename(mp3_path)
+    file_size = str(os.path.getsize(mp3_path))
+    audio_url = _release_url(filename)
+    duration = _get_mp3_duration(mp3_path)
+
+    enclosure_el = target_item.find("enclosure")
+    if enclosure_el is None:
+        enclosure_el = ET.SubElement(target_item, "enclosure")
+    enclosure_el.set("url", audio_url)
+    enclosure_el.set("length", file_size)
+    enclosure_el.set("type", "audio/mpeg")
+
+    duration_tag = f"{{{ITUNES_NS}}}duration"
+    duration_el = target_item.find(duration_tag)
+    if duration_el is None:
+        duration_el = ET.SubElement(target_item, duration_tag)
+    duration_el.text = duration
+
+    ET.indent(tree, space="  ")
+    tree.write(path, encoding="unicode", xml_declaration=True)
+    print(f"Feed audio metadata updated: {path}")
+    return path
+
+
 def update_feed(episode_date, mp3_path, articles, highlights="", overwrite=False):
     """Update or create the RSS feed with a new episode.
 

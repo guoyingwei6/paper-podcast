@@ -93,6 +93,83 @@ def _run_required(cmd, cwd, allow_no_changes=False):
     return False
 
 
+def publish_audio_update(episode_date, output_path):
+    """Overwrite MP3 asset in an existing Release and update feed.xml audio metadata."""
+    tag = f"v{episode_date}"
+    print(f"\n📦 上传音频到 GitHub Releases ({tag})")
+    upload_result = subprocess.run(
+        ["gh", "release", "upload", tag, output_path, "--clobber"],
+        capture_output=True, text=True,
+    )
+    if upload_result.returncode != 0:
+        print(f"Release 音频上传失败: {upload_result.stderr}")
+        return False
+
+    print("\n📝 原地更新 RSS feed 音频元信息")
+    feed_generator.update_episode_audio(episode_date, output_path)
+
+    print("\n📤 提交并推送 feed.xml")
+    project_dir = os.path.dirname(os.path.abspath(__file__))
+    if not _run_required(["git", "add", "feed.xml"], cwd=project_dir):
+        return False
+    if not _run_required(
+        ["git", "commit", "-m", f"Update audio for {episode_date}"],
+        cwd=project_dir,
+        allow_no_changes=True,
+    ):
+        return False
+    if not _run_required(["git", "pull", "--rebase"], cwd=project_dir):
+        return False
+    if not _run_required(["git", "push"], cwd=project_dir):
+        return False
+    print("推送完成")
+    return True
+
+
+def resynthesize_episode(episode_date, output_dir, do_publish):
+    """Resynthesize audio from an existing script-{date}.txt without regenerating script or papers."""
+    try:
+        datetime.strptime(episode_date, "%Y-%m-%d")
+    except ValueError:
+        print(f"错误: 日期格式无效 ({episode_date})，应为 YYYY-MM-DD")
+        sys.exit(1)
+
+    output_path = os.path.join(output_dir, f"podcast-{episode_date}.mp3")
+    script_name = f"script-{episode_date}.txt"
+    script_path = os.path.join(output_dir, script_name)
+    temp_dir = os.path.join(output_dir, "temp_audio")
+
+    os.makedirs(output_dir, exist_ok=True)
+    if not os.path.exists(script_path):
+        tag = f"v{episode_date}"
+        print(f"\n📥 从 Release {tag} 下载脚本 {script_name}")
+        dl = subprocess.run(
+            ["gh", "release", "download", tag, "--pattern", script_name, "--dir", output_dir, "--clobber"],
+            capture_output=True, text=True,
+        )
+        if dl.returncode != 0 or not os.path.exists(script_path):
+            print(f"下载脚本失败 ({tag}/{script_name}): {dl.stderr}")
+            sys.exit(1)
+
+    with open(script_path, "r", encoding="utf-8") as f:
+        script = f.read()
+
+    print(f"\n🔊 重跑 TTS 语音合成 ({episode_date})")
+    audio_files = run_tts(script, temp_dir)
+    if not audio_files:
+        print(f"错误: 未能从脚本 {script_path} 解析出有效对话")
+        sys.exit(1)
+
+    print("\n🎵 音频拼接")
+    merge_audio(audio_files, output_path)
+    cleanup_temp(temp_dir)
+    print(f"\n✅ 完成! 播客文件: {output_path}")
+
+    if do_publish:
+        if not publish_audio_update(episode_date, output_path):
+            sys.exit(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Paper Podcast - RSS 科研播客生成工具")
     parser.add_argument("--rss", type=str, default=RSS_URL, help="RSS 订阅地址")
@@ -104,7 +181,18 @@ def main():
         action="store_true",
         help="覆盖重建当天已发布的播客与脚本",
     )
+    parser.add_argument(
+        "--resynthesize-date",
+        type=str,
+        default="",
+        help="仅基于指定日期 (YYYY-MM-DD) 已有脚本重跑 TTS 并替换音频",
+    )
     args = parser.parse_args()
+
+    resynth_date = args.resynthesize_date.strip()
+    if resynth_date:
+        resynthesize_episode(resynth_date, args.output, args.publish)
+        return
 
     if not ANTHROPIC_API_KEY:
         print("错误: 请通过 .env 或环境变量 ANTHROPIC_API_KEY 指定模型 API 密钥")

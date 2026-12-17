@@ -8,6 +8,10 @@ on:
         description: '覆盖重建当天已发布的播客与脚本'
         type: boolean
         default: false
+      resynthesize_date:
+        description: '仅重跑指定日期(YYYY-MM-DD)的语音合成并替换音频，留空为正常生成'
+        type: string
+        default: ''
 
 concurrency:
   group: paper-podcast-daily
@@ -60,12 +64,15 @@ jobs:
           AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OVERWRITE_TODAY: ${{ inputs.overwrite_today }}
+          RESYNTHESIZE_DATE: ${{ inputs.resynthesize_date }}
         run: |
-          EXTRA_ARGS=""
-          if [ "${OVERWRITE_TODAY}" = "true" ]; then
-            EXTRA_ARGS="--overwrite-today"
+          if [ -n "${RESYNTHESIZE_DATE}" ]; then
+            python main.py --publish --resynthesize-date "${RESYNTHESIZE_DATE}"
+          elif [ "${OVERWRITE_TODAY}" = "true" ]; then
+            python main.py --publish --overwrite-today
+          else
+            python main.py --publish
           fi
-          python main.py --publish ${EXTRA_ARGS}
 
       - name: Upload podcast script artifact
         if: always()
