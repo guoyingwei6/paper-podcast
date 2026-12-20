@@ -3079,5 +3079,117 @@ https://doi.org/10.1016/j.aquaculture.2026.744766</description>
       <itunes:author>Paper Podcast</itunes:author>
       <itunes:explicit>false</itunes:explicit>
     </item>
+    <item>
+      <title>科研播客 - 2026-12-21</title>
+      <description>本期聚焦家畜与作物基因组学：从猪的PigBiobank 2.0多组学知识库、大规模GWAS荟萃分析揭示复杂性状多效性、陆川猪与杜洛克背脂差异的翻译组学，到猪4号染色体上控制昼夜摄食节律的大效应位点，再到牛的非编码区多组织调控图谱、绵羊繁殖力新遗传因子及关中奶山羊体型产奶性状GWAS。作物方面涵盖鹰嘴豆沿丝绸之路的适应性进化和野生稻Oryza nivara由既存结构变异介导的物种形成。此外还介绍长读长结构变异调用基准测试、泛基因组VCF拆分问题、PopLDdecay2等工具方法，以及大西洋鲑vgll3/six6成熟位点互作、中亚古绵羊与灰海豹等群体历史研究。
+
+本期讨论文章：
+
+Nucleic Acids Research
+PigBiobank 2.0: an expanded multi-omics genetic regulatory knowledgebase for pig complex traits
+PigBiobank 2.0：一个用于猪复杂性状的扩展型多组学遗传调控知识库
+https://doi.org/10.1093/nar/gkag1196
+
+Molecular Biology and Evolution, 2026-12-18
+A multi-tissue regulatory atlas reveals population-differentiated noncoding variation in cattle
+多组织调控图谱揭示牛群中具有群体分化特征的编码区变异
+https://doi.org/10.1093/molbev/msag315
+
+bioRxiv, 2026-12-02
+Large-effect loci control maturation age through functionally modular and interacting gene regulatory networks in Atlantic salmon
+大效应基因座通过功能模块化且相互作用的基因调控网络控制大西洋鲑的成熟年龄
+https://doi.org/10.64898/2026.12.01.770596
+
+Genome Biology, 2026-12-17
+Benchmarking long-read germline structural variant calling across linear, pangenome-graph and assembly-based genome representations
+在线性基因组、泛基因组图谱和基于组装的基因组表示中，对长读长生殖系结构变异调用方法进行的基准测试
+https://doi.org/10.1186/s13059-026-04384-5
+
+BMC Genomics, 2026-12-18
+Point variation inside inserted sequence splits structural variant allele counts in pangenome derived VCFs
+插入序列内部的位点变异导致泛基因组派生VCF文件中的结构变异等位基因计数发生分裂
+https://doi.org/10.1186/s12864-026-13702-x
+
+bioRxiv (Cold Spring Harbor Laboratory), 2026-12-17
+Genomic characterisation of long-term continuity in ancient Central Asian sheep from the Bronze Age to Antiquity
+从青铜时代到古代时期中亚绵羊长期连续性的基因组特征研究
+https://doi.org/10.64898/2026.12.16.774155
+
+Molecular Biology and Evolution
+Postglacial divergence and its contemporary reversal in grey seals
+灰海豹的冰川期后分化及其当代逆转
+https://doi.org/10.1093/molbev/msag328
+
+Communications Biology
+Landscape genomics highlights the adaptive evolution of chickpea across the Silk Roads
+景观基因组学揭示了鹰嘴豆沿丝绸之路的适应性进化
+https://doi.org/10.1038/s42003-026-11433-z
+
+BMC Biology
+Regulatory variation mediated by standing structural variation drives ecological speciation in Oryza nivara
+由既存结构变异介导的调控变异驱动了稻属野生种（Oryza nivara）的生态物种形成
+https://doi.org/10.1186/s12915-026-02816-z
+
+bioRxiv
+isoGS: A genomic method to navigate the breeder’s dilemma of diversity versus eliteness
+isoGS：一种用于应对育种者多样性与卓越性两难困境的基因组学方法
+https://doi.org/10.64898/2026.11.23.768689
+
+Research Square, 2026-12-16
+Large-scale GWAS meta-analysis reveals the genetic architecture and pleiotropy of complex traits in pigs
+大规模GWAS荟萃分析揭示猪复杂性状的遗传架构与多效性
+https://doi.org/10.21203/rs.3.rs-12120293/v1
+
+animal
+Phase-stratified genome-wide association study reveals recurrent and phase-restricted association signals for egg weight and egg shape index in Wuhua Yellow chickens
+基于相分层的全基因组关联研究揭示武华黄鸡产蛋重和蛋形指数的重复出现且受相限制的关联信号
+https://doi.org/10.1016/j.animal.2026.102054
+
+BMC Genomics
+Integrating whole-variome and tissue-specific functional genomics improves genomic prediction of backfat thickness in pigs
+整合全变体组与组织特异性功能基因组学可提升猪背脂厚度的基因组预测效果
+https://doi.org/10.1186/s12864-026-13683-x
+
+BMC Genomics
+Translatomic profiling uncovers novel signatures associated with backfat deposition divergence in Luchuan and Duroc pigs
+Translatomic 谱分析揭示了与陆川猪和杜洛克猪背脂沉积差异相关的全新特征
+https://doi.org/10.1186/s12864-026-13651-5
+
+BMC Genomics
+Investigation of prolificacy across sheep breeds reveals new potential genetic contributors
+对绵羊品种繁殖力的研究揭示了新的潜在遗传因素
+https://doi.org/10.1186/s12864-026-13712-9
+
+PLOS Genetics, 2026-12-17
+Genetic architecture of cognitive and behavioral traits in dogs reveals broad polygenicity and conserved links to human psychological traits
+犬类认知与行为性状的遗传架构揭示了广泛的polygenicity及其与人类心理性状的保守关联
+https://doi.org/10.1371/journal.pgen.1012368
+
+Communications Biology
+Genome sequencing of surface-deposited skeletal elements illuminates the genetic history of Greenland muskoxen (Ovibos moschatus)
+对地表沉积骨骼元素进行基因组测序，揭示了格陵兰麝牛（Ovibos moschatus）的遗传历史
+https://doi.org/10.1038/s42003-026-11420-4
+
+iMeta
+PopLDdecay2: A scalable high‐performance framework for linkage disequilibrium decay analysis in large‐scale population genomics
+PopLDdecay2：用于大规模群体基因组学中连锁不平衡衰减分析的可扩展高性能框架
+https://doi.org/10.1002/imt2.70211
+
+BMC Genomics
+Genome-wide association study of conformation and milk production traits in Guanzhong dairy goats
+关中奶山羊体型结构与产奶性状的全基因组关联研究
+https://doi.org/10.1186/s12864-026-13646-2
+
+genetics
+A large-effect locus on chromosome 4 underlies circadian feeding rhythmicity in pigs
+猪染色体4上一个具有大效应的基因座是其昼夜摄食节律性的基础
+https://doi.org/10.64898/2026.09.01.748529</description>
+      <enclosure url="https://github.com/guoyingwei6/paper-podcast/releases/download/v2026-12-21/podcast-2026-12-21.mp3" length="22344140" type="audio/mpeg" />
+      <guid isPermaLink="false">podcast-2026-12-21</guid>
+      <pubDate>Mon, 21 Dec 2026 00:00:00 +0800</pubDate>
+      <itunes:duration>58:53</itunes:duration>
+      <itunes:author>Paper Podcast</itunes:author>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
   </channel>
 </rss>
