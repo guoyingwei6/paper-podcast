@@ -833,6 +833,65 @@
       max-width: 65ch;
     }
 
+    .paper-jump-btn {
+      display: inline-block;
+      width: auto;
+      max-width: 100%;
+      padding: 0;
+      border: none;
+      background: none;
+      font: inherit;
+      font-weight: inherit;
+      line-height: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: color 150ms var(--ease-out);
+    }
+
+    .paper-jump-btn:hover {
+      color: var(--accent);
+    }
+
+    .paper-chapter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-left: 0.45rem;
+      padding: 0.08rem 0.45rem 0.08rem 0.36rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--accent-tint);
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      vertical-align: 0.05em;
+      white-space: nowrap;
+      transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+
+    .paper-chapter-pill svg {
+      flex-shrink: 0;
+    }
+
+    .paper-jump-btn:hover .paper-chapter-pill {
+      border-color: var(--accent);
+      background-color: var(--accent-tint-strong);
+    }
+
+    .paper-jump-btn.is-playing-chapter {
+      color: var(--accent);
+    }
+
+    .paper-jump-btn.is-playing-chapter .paper-chapter-pill {
+      border-color: var(--accent);
+      background-color: var(--accent);
+      color: var(--accent-contrast);
+    }
+
     .paper-secondary {
       font-size: var(--text-sm);
       color: var(--text);
@@ -1218,6 +1277,7 @@
       .text-link,
       .inline-action-btn,
       .paper-copy-btn,
+      .paper-jump-btn,
       .paper-scholar-link,
       .paper-doi,
       .highlights-toggle,
@@ -1280,6 +1340,13 @@
 
       .paper-doi {
         padding: 0.25rem 0;
+      }
+
+      .paper-jump-btn {
+        display: block;
+        width: 100%;
+        padding: 0.45rem 0;
+        align-content: center;
       }
 
       .search-clear.visible {
@@ -1546,6 +1613,8 @@
       const PLAY_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
       const PAUSE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
       const CHEVRON_ICON = '<svg class="toggle-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+      const CHAPTER_PLAY_ICON = '<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.75v8.5L10.25 6z"/></svg>';
+      const CHAPTER_TS_PREFIX_RE = /^(?:\[)?((?:\d{1,2}:[0-5]\d|\d{2}):[0-5]\d)(?:\])?\s+/;
 
       const state = {
         episodes: [],
@@ -1859,6 +1928,17 @@
         }
       }
 
+      function extractChapterTimestamp(text) {
+        const m = (text || '').match(CHAPTER_TS_PREFIX_RE);
+        if (!m) return { label: '', seconds: null, title: text || '' };
+        const label = m[1];
+        const parts = label.split(':').map(Number);
+        const seconds = parts.length === 3
+          ? parts[0] * 3600 + parts[1] * 60 + parts[2]
+          : parts[0] * 60 + parts[1];
+        return { label, seconds, title: text.slice(m[0].length).trim() };
+      }
+
       function parseDescription(raw) {
         const text = (raw || '').replace(/\r\n/g, '\n').trim();
         const marker = '本期讨论文章：';
@@ -1890,6 +1970,8 @@
                   secondaryTitle: '',
                   doiUrl: '',
                   bareDoi: '',
+                  chapterLabel: '',
+                  chapterSeconds: null,
                   searchBlob: title.toLowerCase(),
                 });
               }
@@ -1905,7 +1987,10 @@
               }
 
               let meta = '';
-              if (lines.length >= 2 && /,\s*\d{4}-\d{2}(?:-\d{2})?$/.test(lines[0])) {
+              if (
+                lines.length >= 2
+                && (/,\s*\d{4}-\d{2}(?:-\d{2})?$/.test(lines[0]) || /^\d{4}-\d{2}(?:-\d{2})?$/.test(lines[0]))
+              ) {
                 meta = lines.shift();
               }
               let journal = '';
@@ -1915,11 +2000,45 @@
                 if (dm) {
                   journal = dm[1].trim();
                   pubDate = dm[2];
+                } else if (/^\d{4}-\d{2}(?:-\d{2})?$/.test(meta)) {
+                  pubDate = meta;
                 } else {
                   journal = meta.trim();
                 }
               } else if (lines.length >= 3 && /[\u4e00-\u9fff]/.test(lines[2]) && !/[\u4e00-\u9fff]/.test(lines[1])) {
                 journal = lines.shift();
+              } else if (
+                lines.length === 2
+                && CHAPTER_TS_PREFIX_RE.test(lines[1])
+                && !CHAPTER_TS_PREFIX_RE.test(lines[0])
+                && !/[\u4e00-\u9fff]/.test(lines[0])
+                && lines[0].toLowerCase() !== extractChapterTimestamp(lines[1]).title.toLowerCase()
+              ) {
+                journal = lines.shift();
+              }
+
+              let chapterLabel = '';
+              let chapterSeconds = null;
+              if (lines.length >= 2) {
+                const lastIdx = lines.length - 1;
+                const lastTs = extractChapterTimestamp(lines[lastIdx]);
+                const firstTs = extractChapterTimestamp(lines[0]);
+                if (lastTs.seconds !== null) {
+                  chapterLabel = lastTs.label;
+                  chapterSeconds = lastTs.seconds;
+                  lines[lastIdx] = lastTs.title;
+                } else if (firstTs.seconds !== null) {
+                  chapterLabel = firstTs.label;
+                  chapterSeconds = firstTs.seconds;
+                  lines[0] = firstTs.title;
+                }
+              } else if (lines.length === 1) {
+                const singleTs = extractChapterTimestamp(lines[0]);
+                if (singleTs.seconds !== null) {
+                  chapterLabel = singleTs.label;
+                  chapterSeconds = singleTs.seconds;
+                  lines[0] = singleTs.title;
+                }
               }
 
               let primaryTitle = '';
@@ -1949,7 +2068,9 @@
                   secondaryTitle,
                   doiUrl,
                   bareDoi,
-                  searchBlob: [primaryTitle, secondaryTitle, journal, displayJournal, pubDate, doiUrl, bareDoi]
+                  chapterLabel,
+                  chapterSeconds,
+                  searchBlob: [chapterLabel, primaryTitle, secondaryTitle, journal, displayJournal, pubDate, doiUrl, bareDoi]
                     .filter(Boolean)
                     .join(' ')
                     .toLowerCase(),
@@ -1962,17 +2083,42 @@
         return { highlights, articles };
       }
 
-      function renderPaperItemsIntoList(listEl, entries, terms) {
+      function renderPaperItemsIntoList(listEl, entries, terms, epIndex) {
+        const hasPlayableAudio = Boolean(state.episodes[epIndex] && state.episodes[epIndex].audioUrl);
         listEl.textContent = '';
         entries.forEach(({ art, idx }) => {
           const li = document.createElement('li');
           li.className = 'paper-item';
 
-          // Line 1: Bold Chinese title (or primary title)
+          // Line 1: Bold Chinese title (clickable chapter jump when timestamp & audio exist)
           const titleEl = document.createElement('div');
           titleEl.className = 'paper-primary';
-          titleEl.appendChild(document.createTextNode((idx + 1) + '. '));
-          appendHighlightedText(titleEl, art.primaryTitle, terms);
+          if (Number.isFinite(art.chapterSeconds) && hasPlayableAudio) {
+            const jumpBtn = document.createElement('button');
+            jumpBtn.type = 'button';
+            jumpBtn.className = 'paper-jump-btn';
+            jumpBtn.dataset.epIndex = String(epIndex);
+            jumpBtn.dataset.chapterSec = String(art.chapterSeconds);
+            jumpBtn.setAttribute('aria-label', '从 ' + art.chapterLabel + ' 播放第 ' + (idx + 1) + ' 篇：' + art.primaryTitle);
+            jumpBtn.appendChild(document.createTextNode((idx + 1) + '. '));
+            appendHighlightedText(jumpBtn, art.primaryTitle, terms);
+
+            const pill = document.createElement('span');
+            pill.className = 'paper-chapter-pill';
+            pill.setAttribute('aria-hidden', 'true');
+            pill.innerHTML = CHAPTER_PLAY_ICON;
+            pill.appendChild(document.createTextNode(art.chapterLabel));
+            jumpBtn.appendChild(pill);
+
+            jumpBtn.addEventListener('click', () => {
+              setEpisodeAudio(epIndex, true, art.chapterSeconds);
+              announceStatus('正在从 ' + art.chapterLabel + ' 播放第 ' + (idx + 1) + ' 篇：' + art.primaryTitle);
+            });
+            titleEl.appendChild(jumpBtn);
+          } else {
+            titleEl.appendChild(document.createTextNode((idx + 1) + '. '));
+            appendHighlightedText(titleEl, art.primaryTitle, terms);
+          }
           li.appendChild(titleEl);
 
           // Line 2: English title (or secondary title)
@@ -2071,6 +2217,7 @@
         const options = opts || {};
         const matchedEntries = options.matchedEntries || null;
         const terms = options.terms || null;
+        const epIndex = Number.isInteger(options.epIndex) ? options.epIndex : -1;
 
         state.drawerSeq += 1;
         const drawerId = 'drawer-' + state.drawerSeq;
@@ -2093,7 +2240,7 @@
 
         const list = document.createElement('ul');
         list.className = 'paper-list';
-        renderPaperItemsIntoList(list, isFilteredSubset ? matchedEntries : allEntries, terms);
+        renderPaperItemsIntoList(list, isFilteredSubset ? matchedEntries : allEntries, terms, epIndex);
 
         if (isFilteredSubset) {
           let showingAll = false;
@@ -2109,7 +2256,8 @@
             showAllBtn.textContent = showingAll
               ? '仅看命中 ' + matchedEntries.length + ' 篇'
               : '显示本期全部 ' + allArticles.length + ' 篇';
-            renderPaperItemsIntoList(list, showingAll ? allEntries : matchedEntries, terms);
+            renderPaperItemsIntoList(list, showingAll ? allEntries : matchedEntries, terms, epIndex);
+            syncActiveChapterHighlight();
           });
           header.appendChild(showAllBtn);
         } else if (allArticles.length && allArticles.every((a) => !a.doiUrl)) {
@@ -2307,7 +2455,9 @@
       function retryActiveAudio() {
         const ep = state.episodes[state.activeIndex];
         if (!ep || !ep.audioUrl) return;
-        const cur = Number.isFinite(audio.currentTime) && audio.currentTime > 5 ? audio.currentTime : undefined;
+        const cur = state.pendingSeekEpisode === state.activeIndex && state.pendingSeekTime !== null
+          ? state.pendingSeekTime
+          : (Number.isFinite(audio.currentTime) && audio.currentTime > 5 ? audio.currentTime : undefined);
         audio.removeAttribute('src');
         audio.load();
         setEpisodeAudio(state.activeIndex, true, cur);
@@ -2578,7 +2728,7 @@
         stage.appendChild(footerActions);
 
         if (ep.articles.length) {
-          const drawer = buildArticleDrawer(ep.articles, false);
+          const drawer = buildArticleDrawer(ep.articles, false, { epIndex: ep.globalIndex ?? 0 });
           toggleBtn.setAttribute('aria-controls', drawer.id);
           toggleBtn.addEventListener('click', () => {
             const isOpen = drawer.classList.toggle('open');
@@ -2707,7 +2857,7 @@
           let drawer = null;
           if (ep.articles.length) {
             const autoOpen = Boolean(terms.length && matchedPapers && matchedPapers.length > 0);
-            drawer = buildArticleDrawer(ep.articles, autoOpen, { matchedEntries: matchedPapers, terms });
+            drawer = buildArticleDrawer(ep.articles, autoOpen, { epIndex: ep.globalIndex, matchedEntries: matchedPapers, terms });
             const toggleBtn = document.createElement('button');
             toggleBtn.type = 'button';
             toggleBtn.className = 'toggle-link';
@@ -2961,7 +3111,55 @@
 
         renderFeaturedStatus(ep, isPlaying);
         syncTimeDisplay();
+        syncActiveChapterHighlight();
         updateMediaSession();
+      }
+
+      function syncActiveChapterHighlight() {
+        const buttons = document.querySelectorAll('.paper-jump-btn');
+        if (!buttons.length) return;
+
+        const activeEp = state.episodes[state.activeIndex];
+        let activeSec = null;
+        if (activeEp && activeEp.audioUrl && audio.src === activeEp.audioUrl) {
+          if (state.pendingSeekEpisode === state.activeIndex && state.pendingSeekTime !== null) {
+            activeSec = state.pendingSeekTime;
+          } else if (Number.isFinite(audio.currentTime)) {
+            activeSec = audio.currentTime;
+          }
+        }
+
+        let matchedSec = null;
+        if (activeSec !== null && activeEp && Array.isArray(activeEp.articles)) {
+          const chapterSecs = activeEp.articles
+            .map((art) => art.chapterSeconds)
+            .filter((sec) => Number.isFinite(sec))
+            .sort((a, b) => a - b);
+          for (let i = 0; i < chapterSecs.length; i++) {
+            if (chapterSecs[i] <= activeSec) {
+              matchedSec = chapterSecs[i];
+            } else {
+              break;
+            }
+          }
+        }
+
+        buttons.forEach((btn) => {
+          const isMatch = matchedSec !== null
+            && Number(btn.dataset.epIndex) === state.activeIndex
+            && Number(btn.dataset.chapterSec) === matchedSec;
+          if (isMatch) {
+            btn.classList.add('is-playing-chapter');
+            if (btn.getAttribute('aria-current') !== 'true') {
+              btn.setAttribute('aria-current', 'true');
+            }
+          } else {
+            btn.classList.remove('is-playing-chapter');
+            if (btn.hasAttribute('aria-current')) {
+              btn.removeAttribute('aria-current');
+            }
+          }
+        });
       }
 
       function syncTimeDisplay() {
@@ -3047,6 +3245,7 @@
 
       audio.addEventListener('seeked', () => {
         saveEpisodePosition(true);
+        syncActiveChapterHighlight();
         syncMediaSessionPosition();
       });
 
@@ -3063,6 +3262,7 @@
       audio.addEventListener('timeupdate', () => {
         saveEpisodePosition(false);
         syncTimeDisplay();
+        syncActiveChapterHighlight();
         syncMediaSessionPosition();
       });
 

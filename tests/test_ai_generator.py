@@ -1,9 +1,17 @@
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
-from ai_generator import generate_podcast_script, translate_titles, validate_script_coverage
+from ai_generator import (
+    _translate_via_bilibili,
+    assign_article_timestamps,
+    format_chapter_timestamp,
+    generate_podcast_script,
+    locate_article_start_lines,
+    translate_titles,
+    validate_script_coverage,
+)
 
 
 class FakeAnalysis:
@@ -96,41 +104,194 @@ class ScriptCoverageTests(unittest.TestCase):
 
 
 class TranslateTitlesTests(unittest.TestCase):
-    def test_retries_when_translation_is_incomplete(self):
-        truncated = "1. 甲基因组研究\n2. 乙基因组研究"
-        full = "1. 甲基因组研究\n2. 乙基因组研究\n3. 丙基因组研究"
+    def test_skips_articles_with_existing_title_zh_without_requests(self):
         articles = [
-            {"title": "Alpha genome study"},
-            {"title": "Beta genome study"},
-            {"title": "Gamma genome study"},
+            {"title": "Alpha genome study", "title_zh": "甲基因组研究"},
+            {"title": "Beta genome study", "title_zh": "乙基因组研究"},
         ]
 
-        with patch("ai_generator._chat_raw", side_effect=[truncated, full]) as chat:
+        with patch("ai_generator._translate_via_bilibili") as bili, patch(
+            "ai_generator._translate_via_google_gtx"
+        ) as gtx:
             result = translate_titles(articles)
 
-        self.assertEqual(chat.call_count, 2)
-        self.assertEqual(result["Gamma genome study"], "丙基因组研究")
+        self.assertEqual(
+            result,
+            {"Alpha genome study": "甲基因组研究", "Beta genome study": "乙基因组研究"},
+        )
+        bili.assert_not_called()
+        gtx.assert_not_called()
 
-    def test_returns_partial_result_after_exhausting_retries(self):
-        truncated = "1. 甲基因组研究"
+    def test_bilibili_translation_success_and_strips_think_tags(self):
+        articles = [{"title": "Alpha genome study"}]
+        with patch(
+            "ai_generator._translate_via_bilibili", return_value="甲基因组研究"
+        ) as bili, patch("ai_generator._translate_via_google_gtx") as gtx:
+            result = translate_titles(articles)
+
+        self.assertEqual(result, {"Alpha genome study": "甲基因组研究"})
+        bili.assert_called_once()
+        gtx.assert_not_called()
+
+        fake_resp = MagicMock()
+        fake_resp.json.return_value = {
+            "choices": [
+                {"message": {"content": "<think>思考中</think>\n甲基因组研究"}}
+            ]
+        }
+        fake_client = MagicMock()
+        fake_client.post.return_value = fake_resp
+        self.assertEqual(
+            _translate_via_bilibili(fake_client, "Alpha genome study"),
+            "甲基因组研究",
+        )
+
+    def test_falls_back_to_google_gtx_and_handles_both_failures(self):
         articles = [
             {"title": "Alpha genome study"},
             {"title": "Beta genome study"},
         ]
 
-        with patch("ai_generator._chat_raw", return_value=truncated):
+        with patch(
+            "ai_generator._translate_via_bilibili",
+            side_effect=[RuntimeError("bili down"), RuntimeError("bili down")],
+        ), patch(
+            "ai_generator._translate_via_google_gtx",
+            side_effect=["甲基因组研究", RuntimeError("gtx down")],
+        ):
             result = translate_titles(articles)
 
         self.assertEqual(result, {"Alpha genome study": "甲基因组研究"})
 
-    def test_strips_leading_thinking_paragraph(self):
-        raw = "好的，我来翻译。\n1. 甲基因组研究\n2. 乙基因组研究"
-        articles = [{"title": "Alpha"}, {"title": "Beta"}]
 
-        with patch("ai_generator._chat_raw", return_value=raw):
-            result = translate_titles(articles)
+class ChapterTimestampTests(unittest.TestCase):
+    def test_format_chapter_timestamp_boundaries(self):
+        self.assertEqual(format_chapter_timestamp(-5), "00:00")
+        self.assertEqual(format_chapter_timestamp(38.9), "00:38")
+        self.assertEqual(format_chapter_timestamp(192.2), "03:12")
+        self.assertEqual(format_chapter_timestamp(3533.9), "58:53")
+        self.assertEqual(format_chapter_timestamp(3665.8), "1:01:05")
 
-        self.assertEqual(result, {"Alpha": "甲基因组研究", "Beta": "乙基因组研究"})
+    def test_two_pass_bounded_alignment_and_tie_break(self):
+        articles = [
+            {"title": "First cattle paper", "title_zh": "第一篇牛研究"},
+            {"title": "Sheep wool trait genetics", "title_zh": "绵羊羊毛性状调控机制"},
+            {"title": "Third maize paper", "title_zh": "第三篇玉米研究"},
+            {"title": "Unmentioned mystery paper", "title_zh": "完全未提及的论文", "chapter_start": "09:99"},
+        ]
+        script = "\n".join([
+            "女: 大家好，欢迎收听。",
+            "女: 文章 1 聊第一篇牛研究。",
+            "男: 顺带提一句绵羊羊毛性状调控机制。",
+            "女: 接下来深入看看绵羊羊毛性状调控机制。",
+            "男: 文章 3 说第三篇玉米研究。",
+            "女: 绵羊羊毛性状调控机制在窗口外也提到一次。",
+        ])
+        offsets = [0.0, 10.2, 25.0, 38.9, 62.5, 90.0]
+
+        parsed = [
+            {"gender": "female", "text": "大家好，欢迎收听。"},
+            {"gender": "female", "text": "文章 1 聊第一篇牛研究。"},
+            {"gender": "male", "text": "顺带提一句绵羊羊毛性状调控机制。"},
+            {"gender": "female", "text": "接下来深入看看绵羊羊毛性状调控机制。"},
+            {"gender": "male", "text": "文章 3 说第三篇玉米研究。"},
+            {"gender": "female", "text": "绵羊羊毛性状调控机制在窗口外也提到一次。"},
+        ]
+        self.assertEqual(locate_article_start_lines(parsed, articles), {0: 1, 1: 3, 2: 4})
+
+        matched = assign_article_timestamps(script, articles, offsets)
+        self.assertEqual(matched, 3)
+        self.assertEqual(articles[0]["chapter_start"], "00:10")
+        self.assertEqual(articles[1]["chapter_start"], "00:38")
+        self.assertEqual(articles[2]["chapter_start"], "01:02")
+        self.assertNotIn("chapter_start", articles[3])
+
+    def test_ngram_fallback_respects_window_and_unmatched_stays_empty(self):
+        articles = [
+            {"title": "Alpha paper", "title_zh": "甲研究"},
+            {"title": "Siberian sturgeon aquaculture genomics", "title_zh": "西伯利亚鲟鱼水产基因组分析"},
+            {"title": "Gamma paper", "title_zh": "丙研究"},
+        ]
+        script = "\n".join([
+            "女: 文章 1 讲甲研究。",
+            "男: 这里聊聊西伯利亚鲟鱼的水产育种进展。",
+            "女: 文章 3 讲丙研究。",
+        ])
+        matched = assign_article_timestamps(script, articles, [5.0, 42.7, 100.0])
+        self.assertEqual(matched, 3)
+        self.assertEqual(articles[1]["chapter_start"], "00:42")
+
+        # 窗口外命中不得跨界回退
+        out_of_window = "\n".join([
+            "女: 文章 1 讲甲研究。",
+            "女: 文章 3 讲丙研究。",
+            "男: 西伯利亚鲟鱼水产基因组分析其实出现在结尾。",
+        ])
+        matched = assign_article_timestamps(out_of_window, articles, [5.0, 42.7, 100.0])
+        self.assertEqual(matched, 2)
+        self.assertNotIn("chapter_start", articles[1])
+
+    def test_assign_article_timestamps_raises_on_length_mismatch(self):
+        script = "女: 文章 1 测试。\n男: 继续讨论。"
+        with self.assertRaises(ValueError):
+            assign_article_timestamps(script, [{"title": "A"}], [0.0])
+
+    def test_anchor_ignores_classifier_suffix_and_retrospective_hijack(self):
+        articles = [
+            {"title": "Rice resistance genetics", "title_zh": "水稻抗性研究"},
+            {"title": "Cattle population structure", "title_zh": "牛群结构研究"},
+        ]
+        # “文章 2 月”不得误命中，“再回到文章 1”不得抢占第 2 行吞掉文章 2
+        parsed = [
+            {"gender": "female", "text": "先讲水稻抗性研究。"},
+            {"gender": "male", "text": "这篇文章 2 月发表，文章 2 介绍牛群结构。"},
+            {"gender": "female", "text": "再回到文章 1。"},
+        ]
+        self.assertEqual(locate_article_start_lines(parsed, articles), {0: 0, 1: 1})
+
+        # 仅含月份量词时不得作为文章 2 锚点
+        month_only = [
+            {"gender": "female", "text": "文章 1 讲水稻抗性研究。"},
+            {"gender": "male", "text": "这篇文章 2 月发表。"},
+        ]
+        self.assertEqual(locate_article_start_lines(month_only, articles), {0: 0})
+
+        # 无回顾词的倒序提及亦不得越过文章 2 锚点锁定
+        reversed_order = [
+            {"gender": "female", "text": "先讲水稻抗性研究。"},
+            {"gender": "male", "text": "文章 2 介绍牛群结构。"},
+            {"gender": "female", "text": "收尾再提文章 1。"},
+        ]
+        self.assertEqual(locate_article_start_lines(reversed_order, articles), {0: 0, 1: 1})
+
+    def test_merge_audio_microsecond_accumulation_avoids_float_underflow(self):
+        import tempfile
+        from audio_merger import merge_audio
+
+        durations = {
+            "silence.mp3": 0.300,
+            "a.mp3": 14.208,
+            "b.mp3": 18.576,
+            "c.mp3": 22.440,
+            "d.mp3": 18.576,
+            "e.mp3": 1.000,
+        }
+
+        def fake_run(cmd, **kwargs):
+            return type("Result", (), {"returncode": 0, "stderr": ""})()
+
+        def fake_probe(path):
+            import os
+            return durations[os.path.basename(path)]
+
+        with tempfile.TemporaryDirectory() as td, patch(
+            "audio_merger.subprocess.run", side_effect=fake_run
+        ), patch("audio_merger.probe_audio_duration", side_effect=fake_probe):
+            files = [f"{td}/{name}" for name in ("a.mp3", "b.mp3", "c.mp3", "d.mp3", "e.mp3")]
+            offsets = merge_audio(files, f"{td}/out.mp3", silence_ms=300)
+
+        self.assertEqual(offsets[4], 75.0)
+        self.assertEqual(format_chapter_timestamp(offsets[4]), "01:15")
 
 
 if __name__ == "__main__":

@@ -52,6 +52,7 @@ JOURNAL_MAP = {
 
 
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+_CHAPTER_PREFIX_RE = re.compile(r"^(?:\[)?((?:\d{1,2}:[0-5]\d|\d{2}):[0-5]\d)(?:\])?\s+")
 _META_LINE_RE = re.compile(r"(?:^|,\s*)\d{4}-\d{2}(?:-\d{2})?$")
 _ZW_JOURNAL_RE = re.compile(
     r'<p[^>]*class=["\'][^"\']*\bzw-journal\b[^"\']*["\'][^>]*>(?:Journal:\s*)?(.*?)</p>',
@@ -224,13 +225,23 @@ def load_covered_articles(
                 continue
 
             lines = [ln for ln in raw_lines if not ln.startswith(("http://", "https://"))]
+            is_journal_ts_pair = (
+                len(lines) == 2
+                and bool(_CHAPTER_PREFIX_RE.match(lines[1]))
+                and not _CHAPTER_PREFIX_RE.match(lines[0])
+                and not _CJK_RE.search(lines[0])
+                and lines[0].lower() != _CHAPTER_PREFIX_RE.sub("", lines[1], count=1).strip().lower()
+            )
             if lines and (
                 _META_LINE_RE.search(lines[0])
                 or (len(lines) >= 3 and _CJK_RE.search(lines[2]) and not _CJK_RE.search(lines[1]))
+                or is_journal_ts_pair
             ):
                 lines = lines[1:]
-            if lines and not _CJK_RE.search(lines[0]):
-                seen_titles.add(_normalize_title(lines[0]))
+            if lines:
+                candidate = _CHAPTER_PREFIX_RE.sub("", lines[0], count=1).strip()
+                if candidate and not _CJK_RE.search(candidate):
+                    seen_titles.add(_normalize_title(candidate))
 
     return seen_dois, seen_titles
 

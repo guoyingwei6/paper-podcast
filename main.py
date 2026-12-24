@@ -14,6 +14,7 @@ from config import (
 )
 from rss_parser import fetch_articles_content, load_covered_articles, parse_feed
 from ai_generator import (
+    assign_article_timestamps,
     generate_episode_highlights,
     process_articles,
     select_top_articles,
@@ -93,7 +94,7 @@ def _run_required(cmd, cwd, allow_no_changes=False):
     return False
 
 
-def publish_audio_update(episode_date, output_path):
+def publish_audio_update(episode_date, output_path, script=None, line_offsets=None):
     """Overwrite MP3 asset in an existing Release and update feed.xml audio metadata."""
     tag = f"v{episode_date}"
     print(f"\n📦 上传音频到 GitHub Releases ({tag})")
@@ -106,7 +107,9 @@ def publish_audio_update(episode_date, output_path):
         return False
 
     print("\n📝 原地更新 RSS feed 音频元信息")
-    feed_generator.update_episode_audio(episode_date, output_path)
+    feed_generator.update_episode_audio(
+        episode_date, output_path, script=script, line_offsets=line_offsets
+    )
 
     print("\n📤 提交并推送 feed.xml")
     project_dir = os.path.dirname(os.path.abspath(__file__))
@@ -161,12 +164,14 @@ def resynthesize_episode(episode_date, output_dir, do_publish):
         sys.exit(1)
 
     print("\n🎵 音频拼接")
-    merge_audio(audio_files, output_path)
+    line_offsets = merge_audio(audio_files, output_path)
     cleanup_temp(temp_dir)
     print(f"\n✅ 完成! 播客文件: {output_path}")
 
     if do_publish:
-        if not publish_audio_update(episode_date, output_path):
+        if not publish_audio_update(
+            episode_date, output_path, script=script, line_offsets=line_offsets
+        ):
             sys.exit(1)
 
 
@@ -257,7 +262,9 @@ def main():
 
     # Step 4: 音频拼接
     print("\n🎵 音频拼接")
-    merge_audio(audio_files, output_path)
+    line_offsets = merge_audio(audio_files, output_path)
+    matched = assign_article_timestamps(script, articles, line_offsets)
+    print(f"  [章节] 已对齐 {matched}/{len(articles)} 篇论文时间戳")
 
     # Step 5: 清理
     cleanup_temp(temp_dir)

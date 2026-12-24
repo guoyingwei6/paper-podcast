@@ -558,6 +558,153 @@ def find_missing_article_numbers(
     ]
 
 
+def format_chapter_timestamp(seconds: float) -> str:
+    """将秒数向下取整为 MM:SS（<1小时）或 H:MM:SS（>=1小时）。"""
+    total_sec = max(0, int(float(seconds)))
+    hours, remainder = divmod(total_sec, 3600)
+    mins, secs = divmod(remainder, 60)
+    if hours:
+        return f"{hours}:{mins:02d}:{secs:02d}"
+    return f"{mins:02d}:{secs:02d}"
+
+
+def _norm_zh_text(text: str) -> str:
+    return re.sub(r"[\s\W_]+", "", text or "").lower()
+
+
+def _norm_en_text(text: str) -> str:
+    return re.sub(r"\s+", " ", text or "").strip().lower()
+
+
+_RETRO_PREFIX_RE = re.compile(r"(?:回到|回顾|刚才|前面|之前).{0,6}$")
+
+
+def _has_explicit_article_marker(text: str, article_num: int) -> bool:
+    marker_re = re.compile(
+        rf"(?<!\d)文章\s*{article_num}(?!\d|\s*(?:月|年|日|号|个|篇|项|条|次|倍|%|％))"
+    )
+    return any(
+        not _RETRO_PREFIX_RE.search(text[: match.start()])
+        for match in marker_re.finditer(text)
+    )
+
+
+def locate_article_start_lines(
+    parsed_lines: list[dict], articles: list[dict]
+) -> dict[int, int]:
+    """两遍有界单调对齐：先匹配显式“文章 N”，再在相邻锚点间按标题回退。"""
+    located: dict[int, int] = {}
+    last_anchor = -1
+    total_lines = len(parsed_lines)
+
+    candidates = [
+        [
+            k
+            for k in range(total_lines)
+            if _has_explicit_article_marker(parsed_lines[k].get("text", ""), i + 1)
+        ]
+        for i in range(len(articles))
+    ]
+    for i, cands in enumerate(candidates):
+        first_k = next((k for k in cands if k > last_anchor), None)
+        if first_k is None:
+            continue
+        later_min = min(
+            (m for j in range(i + 1, len(articles)) for m in candidates[j] if m > last_anchor),
+            default=total_lines,
+        )
+        if first_k > later_min:
+            continue
+        located[i] = first_k
+        last_anchor = first_k
+
+    line_zh_norm = [_norm_zh_text(ln.get("text", "")) for ln in parsed_lines]
+    line_en_norm = [_norm_en_text(ln.get("text", "")) for ln in parsed_lines]
+
+    for i, article in enumerate(articles):
+        if i in located:
+            continue
+
+        start = 0
+        for prev_i in range(i - 1, -1, -1):
+            if prev_i in located:
+                start = located[prev_i] + 1
+                break
+
+        end = total_lines
+        for next_i in range(i + 1, len(articles)):
+            if next_i in located:
+                end = located[next_i]
+                break
+
+        if start >= end:
+            continue
+
+        title_zh = (article.get("title_zh") or "").strip()
+        title_en = (article.get("title") or "").strip()
+        norm_zh = _norm_zh_text(title_zh)
+        if len(norm_zh) < 4:
+            norm_zh = ""
+        norm_en = _norm_en_text(title_en)
+        if len(norm_en) < 8:
+            norm_en = ""
+
+        zh_ngrams = _zh_ngrams(title_zh, 3) if title_zh else set()
+        en_keywords = {kw.lower() for kw in _en_keywords(title_en)} if title_en else set()
+
+        best_key = None
+        best_line = None
+        for k in range(start, end):
+            raw_text = parsed_lines[k].get("text", "")
+            zh_exact = bool(norm_zh and norm_zh in line_zh_norm[k])
+            en_exact = bool(norm_en and norm_en in line_en_norm[k])
+            is_female = 0 if parsed_lines[k].get("gender") == "female" else 1
+
+            if zh_exact or en_exact:
+                score = int(zh_exact) + int(en_exact)
+                key = (-2, -score, is_female, k)
+            else:
+                zh_hits = sum(1 for g in zh_ngrams if g in raw_text) if zh_ngrams else 0
+                en_hits = (
+                    sum(1 for kw in en_keywords if kw in line_en_norm[k])
+                    if en_keywords
+                    else 0
+                )
+                if zh_hits < 2 and en_hits < 2:
+                    continue
+                key = (-1, -(zh_hits + en_hits), is_female, k)
+
+            if best_key is None or key < best_key:
+                best_key = key
+                best_line = k
+
+        if best_line is not None:
+            located[i] = best_line
+
+    return located
+
+
+def assign_article_timestamps(
+    script: str, articles: list[dict], line_offsets: list[float]
+) -> int:
+    """将 TTS 对话起始秒数对齐并写入各文章的 chapter_start，返回命中篇数。"""
+    from tts_engine import parse_script
+
+    parsed_lines = parse_script(script)
+    if len(parsed_lines) != len(line_offsets):
+        raise ValueError(
+            f"脚本对话行数 ({len(parsed_lines)}) 与音频偏移量数量 ({len(line_offsets)}) 不一致"
+        )
+
+    located = locate_article_start_lines(parsed_lines, articles)
+    for i, article in enumerate(articles):
+        if i in located:
+            article["chapter_start"] = format_chapter_timestamp(line_offsets[located[i]])
+        else:
+            article.pop("chapter_start", None)
+    return len(located)
+
+
 def _script_segment_for_article(script: str, article_number: int, expected_count: int) -> str:
     pattern = re.compile(rf"文章\s*{article_number}(?!\d)")
     match = pattern.search(script)
