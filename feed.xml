@@ -3191,5 +3191,117 @@ https://doi.org/10.64898/2026.09.01.748529</description>
       <itunes:author>Paper Podcast</itunes:author>
       <itunes:explicit>false</itunes:explicit>
     </item>
+    <item>
+      <title>科研播客 - 2026-12-28</title>
+      <description>本期节目聚焦畜禽与野生动物基因组学的前沿进展：从亚洲野猪完整基因组解析家猪驯化遗传基础，到猪全身组织单倍型分辨的H3K27ac增强子图谱、鸡发育阶段特异性遗传调控效应，以及印度奶牛ROH近交分析、华西牛胚胎植入前基因组选育和荷斯坦牛血表观基因组对复杂性状的补充预测价值。方法学方面还介绍了泛基因组结构变异分型工具SVTP、单倍型区块核心扫描线算法、BioMatch多组学样本识别框架和CAMP元细胞加速方法，并涵盖鲫单精子基因组学、南方岩龙虾捕捞压力响应和脊椎动物性染色体五亿年演化等研究。
+
+本期讨论文章：
+
+Nature Communications, 2026-12-21
+Comprehensive analysis of complete Asian wild boar genome provides insight into domestication
+00:17 亚洲野猪完整基因组的综合分析为家畜化研究提供了新见解
+https://doi.org/10.1038/s41467-026-80718-y
+
+genomics, 2026-12-17
+The development-specific genetic regulatory effects in chickens
+02:43 鸡类发育相关的特异性遗传调控效应
+https://doi.org/10.64898/2026.12.16.774511
+
+Advanced Science, 2026-12-20
+Tissue‐Specific and Haplotype‐Resolved Enhancer Landscape Uncovered by Cross One‐Body All‐Tissues H3K27ac Assays in Pigs
+05:03 通过猪源性的跨单颗粒全组织H3K27ac检测揭示的组织特异性与单倍型分辨增强子图谱
+https://doi.org/10.1002/advs.79348
+
+Genome Biology, 2026-12-21
+In vitro systems for genotype-to-phenotype research in farmed animals: from functional genomic screens to mechanistic insights
+09:50 用于养殖动物基因型-表型研究的体外系统：从功能基因组筛选到机制性见解
+https://doi.org/10.1186/s13059-026-04392-5
+
+Genetics, 2026-12-21
+Single-sperm genomics reveals stochastic chromosome allocation underlying genetic variation in the unisexual fish Carassius gibelio
+12:52 单精子基因组学揭示无性繁殖鱼类鲫（Carassius gibelio）遗传变异背后的随机染色体分配机制
+https://doi.org/10.1093/genetics/iyag371
+
+bioinformatics, 2026-12-20
+Pangenome-guided genotyping of structural variants from long reads with SVTP
+15:31 基于泛基因组的SVTP长读序结构变异基因型鉴定
+https://doi.org/10.64898/2026.12.14.773774
+
+Genome, 2026-12-18
+Genomic Insights into Inbreeding and Selection Signatures in Indian Milch Cattle Breeds Using Runs of Homozygosity Analysis.
+18:09 基于纯合性片段分析的印度奶牛品种近交与选择印记的基因组学洞察。
+https://doi.org/10.1139/gen-2026-0064
+
+Research Square, 2026-12-17
+Preimplantation Genomic Evaluation Reveals Opportunities for Within-Family Selection Among Huaxi Cattle Embryos
+20:41 植入前基因组评估揭示了华西牛胚胎中进行家系内选育的机会
+https://doi.org/10.21203/rs.3.rs-11856778/v1
+
+Genome Research, 2026-12-22
+A sweep line algorithm for finding haplotype block cores
+23:29 一种用于寻找单倍型区块核心的扫描线算法
+https://doi.org/10.1101/gr.282214.126
+
+genetics
+The bovine blood epigenome provides complementary information to the genome for predicting complex traits
+25:32 牛血表观基因组为预测复杂性状提供了与基因组互补的信息。
+https://doi.org/10.64898/2026.12.16.774480
+
+iMetaOmics, 2026-12-22
+BioMatch: A data‐driven framework for comprehensive sample identification and genetic relationship inference in diploid multi‐omics studies
+28:05 BioMatch：二倍体多组学研究中全面样本识别和遗传关系推断的数据驱动框架
+https://doi.org/10.1002/imo2.70169
+
+genomics
+The essential detail: complete haplotype sequences of five human immune regions resolve structure, phase and allelic variation
+31:19 关键细节：五个人类免疫区域的完整单倍型序列揭示了其结构、相位和等位基因变异
+https://doi.org/10.64898/2026.12.21.775791
+
+bioRxiv, 2026-12-20
+Landscape genomics applied to local breeds: disentangling population structure and environmental effects in the search for adaptive loci
+34:00 景观基因组学在地方品种中的应用：在寻找适应性基因座的过程中解析种群结构与环境效应
+https://doi.org/10.64898/2026.12.13.772809
+
+genomics
+Recent introgression is absorbing a genomically eroded relict population of European catfish (Silurus glanis)
+37:05 近期的基因渗入正在吸收一个基因组已退化的欧洲鲶（Silurus glanis）残遗种群。
+https://doi.org/10.64898/2026.12.22.776094
+
+zoology, 2026-12-20
+Phylogeny and Diversification of Cranes (Gruiformes: Gruidae) Based on Whole Genome Markers
+40:07 基于全基因组标记的鹤类（鹤形目：鹤科）系统发育与物种分化研究
+https://doi.org/10.64898/2026.12.16.773036
+
+Evolutionary Applications, 2026-12-25
+Parallel Phenotypic and Genomic Responses to Long‐Term Fishing Pressure in Southern Rock Lobster (Jasus edwardsii)
+43:24 南方岩龙虾（Jasus edwardsii）对长期捕捞压力的表型与基因组平行响应
+https://doi.org/10.1111/eva.70377
+
+G3: Genes, Genomes, Genetics
+Reference genome assembly for the endangered Dunes Sagebrush Lizard (Sceloporus arenicolus), an endemic habitat specialist
+46:15 濒危物种沙丘艾草蜥（Sceloporus arenicolus）的参考基因组组装——一种特有栖息地专性物种
+https://doi.org/10.1093/g3journal/jkag358
+
+genomics
+Sex chromosome variation across 500 million years of vertebrate evolution
+48:39 脊椎动物5亿年演化过程中的性染色体变异
+https://doi.org/10.64898/2026.12.23.776442
+
+Genome Research, 2026-12-21
+CAMP enables coreset-accelerated metacell partitioning for atlas-scale single-cell transcriptomics
+51:13 CAMP可实现用于图谱规模单细胞转录组学的核心集加速元细胞分区
+https://doi.org/10.1101/gr.282335.126
+
+BMC Genomics, 2026-12-21
+Selection signatures reveal divergent genetic architecture of meat quality, immunity and reproduction between Pingliang Red Cattle and Hanwoo Cattle
+54:31 选择信号揭示了平凉红牛与韩牛在肉质、免疫和繁殖方面存在差异化的遗传结构
+https://doi.org/10.1186/s12864-026-13574-1</description>
+      <enclosure url="https://github.com/guoyingwei6/paper-podcast/releases/download/v2026-12-28/podcast-2026-12-28.mp3" length="21708836" type="audio/mpeg" />
+      <guid isPermaLink="false">podcast-2026-12-28</guid>
+      <pubDate>Mon, 28 Dec 2026 00:00:00 +0800</pubDate>
+      <itunes:duration>57:07</itunes:duration>
+      <itunes:author>Paper Podcast</itunes:author>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
   </channel>
 </rss>
